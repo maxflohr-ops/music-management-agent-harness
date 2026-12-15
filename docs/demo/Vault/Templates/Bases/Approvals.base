@@ -1,0 +1,63 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Approvals\"))"
+properties:
+  file.name:
+    displayName: Approval
+views:
+  - type: table
+    name: Approvals
+    order:
+      - file.name
+      - date
+      - artist
+      - people
+      - status
+      - type
+    sort:
+      - property: date
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - date
+      - people
+      - status
+      - type
+    sort:
+      - property: date
+        direction: ASC
+  - type: table
+    name: Person
+    filters:
+      and:
+        - "list(people).contains(this)"
+    order:
+      - file.name
+      - date
+      - artist
+      - status
+      - type
+    sort:
+      - property: date
+        direction: ASC
+  - type: table
+    name: Type
+    filters:
+      and:
+        - "list(type).contains(this)"
+    order:
+      - file.name
+      - date
+      - artist
+      - people
+      - status
+    sort:
+      - property: date
+        direction: ASC

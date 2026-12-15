@@ -1,0 +1,52 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Expenses\"))"
+properties:
+  file.name:
+    displayName: Expense
+views:
+  - type: table
+    name: Expenses
+    order:
+      - file.name
+      - due
+      - artist
+      - org
+      - status
+      - currency
+      - amount
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - due
+      - org
+      - status
+      - currency
+      - amount
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Company
+    filters:
+      and:
+        - "list(org).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - status
+      - currency
+      - amount
+    sort:
+      - property: due
+        direction: ASC

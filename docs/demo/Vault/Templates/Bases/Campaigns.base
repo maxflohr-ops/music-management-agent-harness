@@ -1,0 +1,55 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Campaigns\"))"
+properties:
+  file.name:
+    displayName: Campaign
+views:
+  - type: table
+    name: Campaigns
+    order:
+      - file.name
+      - due
+      - artist
+      - people
+      - status
+      - metric
+      - result
+      - target
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - due
+      - people
+      - status
+      - metric
+      - result
+      - target
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Person
+    filters:
+      and:
+        - "list(people).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - status
+      - metric
+      - result
+      - target
+    sort:
+      - property: due
+        direction: ASC

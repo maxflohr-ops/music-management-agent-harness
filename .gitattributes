@@ -1,0 +1,6 @@
+# Keep the distribution focused on the harness. Collaboration and website tools stay in Git.
+/website export-ignore
+/CLAUDE.md export-ignore
+/AGENTS.md export-ignore
+/START-HERE.md export-ignore
+/launch export-ignore

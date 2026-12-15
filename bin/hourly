@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# One pass over configured YouTube targets. Never scan meetings on an hourly pull.
+set -eu
+cd "$(dirname "$0")/.."
+exec python3 -m mimh refresh --youtube "$@"

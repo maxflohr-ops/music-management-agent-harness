@@ -1,0 +1,5 @@
+{
+  "name": "mimh-local-checks",
+  "private": true,
+  "scripts": { "verify": "python3 -m pytest -q -rs" }
+}

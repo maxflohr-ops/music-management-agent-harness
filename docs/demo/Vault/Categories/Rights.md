@@ -1,0 +1,6 @@
+---
+tags:
+  - "categories"
+---
+
+![[Rights.base]]

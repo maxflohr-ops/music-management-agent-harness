@@ -1,0 +1,49 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Projects\"))"
+properties:
+  file.name:
+    displayName: Project
+views:
+  - type: table
+    name: Projects
+    order:
+      - file.name
+      - artist
+      - people
+      - status
+      - start
+      - end
+    sort:
+      - property: start
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - people
+      - status
+      - start
+      - end
+    sort:
+      - property: start
+        direction: ASC
+  - type: table
+    name: Person
+    filters:
+      and:
+        - "list(people).contains(this)"
+    order:
+      - file.name
+      - artist
+      - status
+      - start
+      - end
+    sort:
+      - property: start
+        direction: ASC

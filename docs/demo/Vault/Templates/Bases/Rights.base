@@ -1,0 +1,87 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Rights\"))"
+properties:
+  file.name:
+    displayName: Rights check
+views:
+  - type: table
+    name: Rights
+    order:
+      - file.name
+      - due
+      - artist
+      - people
+      - isrc
+      - status
+      - type
+      - related
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - due
+      - people
+      - isrc
+      - status
+      - type
+      - related
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Person
+    filters:
+      and:
+        - "list(people).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - isrc
+      - status
+      - type
+      - related
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Related
+    filters:
+      and:
+        - "list(related).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - people
+      - isrc
+      - status
+      - type
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Type
+    filters:
+      and:
+        - "list(type).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - people
+      - isrc
+      - status
+      - related
+    sort:
+      - property: due
+        direction: ASC

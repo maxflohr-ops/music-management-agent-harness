@@ -1,0 +1,87 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Meetings\"))"
+properties:
+  file.name:
+    displayName: Meeting
+views:
+  - type: table
+    name: Meetings
+    order:
+      - file.name
+      - date
+      - type
+      - people
+      - org
+      - artist
+      - loc
+      - topics
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - date
+      - type
+      - people
+      - org
+      - loc
+      - topics
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: Person
+    filters:
+      and:
+        - "list(people).contains(this)"
+    order:
+      - file.name
+      - date
+      - type
+      - org
+      - artist
+      - loc
+      - topics
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: Company
+    filters:
+      and:
+        - "list(org).contains(this)"
+    order:
+      - file.name
+      - date
+      - type
+      - people
+      - artist
+      - loc
+      - topics
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: Type
+    filters:
+      and:
+        - "list(type).contains(this)"
+    order:
+      - file.name
+      - date
+      - people
+      - org
+      - artist
+      - loc
+      - topics
+    sort:
+      - property: date
+        direction: DESC

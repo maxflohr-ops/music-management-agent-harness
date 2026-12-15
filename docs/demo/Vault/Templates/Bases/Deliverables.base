@@ -1,0 +1,63 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Deliverables\"))"
+properties:
+  file.name:
+    displayName: Deliverable
+views:
+  - type: table
+    name: Deliverables
+    order:
+      - file.name
+      - due
+      - artist
+      - people
+      - status
+      - related
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - due
+      - people
+      - status
+      - related
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Person
+    filters:
+      and:
+        - "list(people).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - status
+      - related
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Related
+    filters:
+      and:
+        - "list(related).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - people
+      - status
+    sort:
+      - property: due
+        direction: ASC

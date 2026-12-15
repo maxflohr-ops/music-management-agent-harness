@@ -1,0 +1,52 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Receivables\"))"
+properties:
+  file.name:
+    displayName: Receivable
+views:
+  - type: table
+    name: Receivables
+    order:
+      - file.name
+      - due
+      - artist
+      - org
+      - status
+      - currency
+      - balance
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - due
+      - org
+      - status
+      - currency
+      - balance
+    sort:
+      - property: due
+        direction: ASC
+  - type: table
+    name: Company
+    filters:
+      and:
+        - "list(org).contains(this)"
+    order:
+      - file.name
+      - due
+      - artist
+      - status
+      - currency
+      - balance
+    sort:
+      - property: due
+        direction: ASC

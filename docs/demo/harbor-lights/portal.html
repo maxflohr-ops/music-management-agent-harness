@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- Florra artist portal v1 -->
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Harbor Lights · Artist portal</title><style>
+:root{--paper:#f7f6f0;--ink:#191a17;--muted:#54554e;--orange:#fa6136;--line:#c9c9be}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 clamp(20px,6vw,90px);max-width:1320px;background:var(--paper);color:var(--ink);
+  font:18px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.014em;overflow-wrap:anywhere}
+header,footer,.mark,.hero,nav,nav a{display:flex;align-items:center;justify-content:space-between}
+header{padding:24px 0 20px;border-bottom:2px solid}
+.mark{gap:7px;letter-spacing:-.065em;font-size:26px;font-weight:700;line-height:1}
+header span,.eyebrow,.date,nav span{font:600 13px/1.4 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.04em}
+.hero{gap:24px;padding:clamp(36px,6vw,78px) 0}
+.hero>div{min-width:0}
+.vinyl{display:block;flex:0 0 25%;width:25%;transform:rotate(7deg);margin-right:1.6%}
+.eyebrow{display:flex;align-items:center;gap:.7em}
+.eyebrow::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--orange)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(52px,9vw,124px);line-height:.99;letter-spacing:-.055em;margin:.12em 0 .2em -.046em;text-wrap:balance}
+h1.long{font-size:clamp(44px,6vw,88px)}
+.asof{font-size:17px;color:var(--muted)}
+nav{border-top:2px solid;justify-content:flex-start;flex-wrap:wrap;gap:0 clamp(18px,5vw,64px)}
+nav a{padding:16px 0;gap:10px;font-size:16px;color:inherit;font-weight:600;text-decoration:none;line-height:1.25}
+nav span{color:var(--muted)}
+a{color:inherit;text-underline-offset:.23em}
+nav a:hover,nav a:focus-visible{text-decoration:underline;text-decoration-color:#bb3b13;text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #bc3c13;outline-offset:2px}
+section{display:grid;grid-template-columns:32% minmax(0,1fr);padding:34px 0 42px;border-top:1px solid var(--line);
+  scroll-margin-top:15px}
+section:target{border-top-color:var(--ink)}
+section>h2{padding-right:16px}
+h2{font-weight:600;letter-spacing:-.055em;line-height:1.1;font-size:clamp(26px,3vw,38px)}
+#decision h2::before{display:block;content:"";width:40px;height:6px;background:var(--orange);margin:3px 0 13px}
+article{break-inside:avoid}
+article+article{border-top:1px solid var(--line);margin-top:24px;padding-top:24px}
+.date{margin-bottom:8px;color:var(--muted)}
+#decision .date{color:#a43313}
+h3{font-size:clamp(23px,2.25vw,29px);line-height:1.14;letter-spacing:-.041em;font-weight:600}
+p{white-space:pre-wrap;margin-top:8px;max-width:66ch;color:#454640}
+.empty{border-top:2px solid;padding:36px 0}
+footer{font-size:14px;color:var(--muted);padding:24px 0 50px;gap:20px;border-top:2px solid var(--ink)}
+footer a{flex:none}
+@media(max-width:840px){
+  section{grid-template-columns:minmax(0,1fr);gap:22px;padding:25px 0 30px}
+  #decision h2::before{display:inline-block;margin:0 12px 4px 0;height:17px;width:5px}
+  nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;padding:8px 0}
+  nav a{padding:12px 0;font-size:15px;justify-content:flex-start;gap:7px}
+}
+@media(max-width:560px){
+  header{padding:20px 0 16px}
+  header span,.eyebrow,nav span,.date{font-size:12px}
+  .hero{position:relative;display:block;padding:34px 0}
+  .vinyl{position:absolute;right:0;top:14px;width:65px}
+  h1,h1.long{margin-top:38px;font-size:clamp(41px,11.6vw,68px)}
+  .asof,body{font-size:16px}
+}
+@media(max-width:345px){nav a{font-size:14px;gap:4px}}
+@media print{
+  body{background:white;padding:0;color:black;font-size:12pt}
+  .hero{padding:18px 0}.vinyl,nav,footer a{display:none}
+  h1,h1.long{font-size:40pt;margin-top:6pt}
+  h2{break-after:avoid}section{display:block;padding:16px 0}article{margin-top:12px}
+}
+</style></head>
+<body id="top"><header><div class="mark"><svg width="25" height="25" aria-hidden="true" viewBox="0 0 32 32">
+<path fill="currentColor" d="M1 9L7 6v20l-6 3zM9 5l6-3v28l-6 2zM17 5l6-3v17l-6 3zM25 4l6-3v10l-6 3z"/></svg>Florra</div><span>Private edition</span></header>
+<main><div class="hero"><div><div class="eyebrow">Artist portal</div>
+<h1 dir="auto">Harbor Lights</h1><div class="asof">Updated <time datetime="2026-12-14">Dec 14, 2026</time></div></div><svg aria-hidden="true" class="vinyl" viewBox="0 0 288 242">
+<rect x="0" y="4" width="234" height="234" rx="3" fill="var(--orange)"/>
+<g transform="translate(169 121)">
+<circle r="117" fill="#161715"/>
+<g fill="none" stroke="#494a46" stroke-width="1.1"><circle r="48" /><circle r="51" /><circle r="54" /><circle r="57" /><circle r="60" /><circle r="63" /><circle r="69" /><circle r="72" /><circle r="75" /><circle r="78" /><circle r="81" /><circle r="84" /><circle r="87" /><circle r="93" /><circle r="96" /><circle r="99" /><circle r="102" /><circle r="105" /><circle r="108" /><circle r="111" /></g>
+<path d="M0 0 44 -109A117 117 0 0 1 78 -87L-78 87A117 117 0 0 1 -44 109Z" fill="#fff" opacity=".085"/>
+<circle r="42" fill="var(--paper)"/>
+<path d="M-42 0a42 42 0 0 1 84 0" fill="var(--orange)"/>
+<circle r="5" fill="#161715"/></g></svg></div>
+<nav aria-label="In this edition"><a href="#decision">Decisions <span>01</span></a><a href="#opportunity">Opportunities <span>01</span></a></nav><section id="decision" tabindex="-1" aria-labelledby="decision-heading"><h2 id="decision-heading">Decisions</h2><div><article><div class="date">Reply by <time datetime="2026-12-16">Dec 16, 2026</time></div><h3 dir="auto">Pick the next opening shot</h3><p dir="auto">Would you like to try another close-up or a shot of the whole band?</p></article></div></section><section id="opportunity" tabindex="-1" aria-labelledby="opportunity-heading"><h2 id="opportunity-heading">Opportunities</h2><div><article><h3 dir="auto">Radio session</h3><p dir="auto">A local station is considering an acoustic session. No booking yet.</p></article></div></section></main><footer><span>Snapshot as of <time datetime="2026-12-14">Dec 14, 2026</time>. Reply directly to your team.</span>
+<a href="#top">Back to top ↑</a></footer></body></html>

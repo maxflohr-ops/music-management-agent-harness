@@ -1,0 +1,41 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+# your acts hold your artists' data: keep them out of git
+acts/
+examples/demo-acts/
+.env
+*.env
+
+# Generated private data and local verification
+build/
+dist/
+*.db*
+*.sqlite*
+*.log
+*.ics
+*.changes.json
+.DS_Store
+.mimh/
+.vault-id
+act.json
+post-reports.json
+private-roster/
+handoffs/
+royalty-reviews/
+Vault/
+!docs/demo/Vault/
+.venv-*/
+*.pyc
+
+# Manager-only work, website previews and private collaboration files
+/.local/
+/Releases/
+/Website Preview/
+/Claude Handoff/
+*.eml
+*.bundle
+*.zip
+*.whl
+*.sqlite3-*

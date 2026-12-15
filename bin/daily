@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# One pass for enabled artists. No scheduler is installed.
+set -eu
+cd "$(dirname "$0")/.."
+exec python3 -m mimh refresh "$@"

@@ -1,0 +1,20 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "file.hasLink(this.file)"
+properties:
+  file.name:
+    displayName: Note
+views:
+  - type: table
+    name: Backlinks
+    order:
+      - file.name
+      - categories
+      - artist
+      - people
+      - created
+    sort:
+      - property: file.name
+        direction: ASC

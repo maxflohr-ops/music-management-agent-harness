@@ -1,0 +1,50 @@
+/* Manager workspaces */
+.side .nav{min-height:38px;padding-block:7px}
+.side nav{gap:1px}
+.side .nav:nth-child(7){border-top:1px solid var(--rule);margin-top:7px;padding-top:10px}
+.workflow-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--rule);margin-top:22px}
+.workflow-strip button{display:flex;align-items:center;gap:9px;padding:17px 10px;min-height:56px}
+.workflow-strip button:hover,.wf-row:hover,.memory:hover,.cut:hover{background:var(--soft)}
+.workflow-strip button span{color:var(--quiet);font-size:14px}
+.workflow-strip button b{margin-left:auto;font-size:21px;letter-spacing:-.04em}
+.wf-tools{padding-bottom:22px}
+.wf-tools p{max-width:55ch;color:var(--quiet)}
+.wf-tools input{max-width:320px}
+.wf-row,.cut{display:grid;align-items:center;gap:18px;width:100%;padding:17px 3px;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 18px;line-height:1.3;border-bottom:1px solid var(--rule)}
+.wf-row small,.memory small,.cut small{display:block;margin-top:6px}
+.wf-row strong,.memory strong,.cut strong{letter-spacing:-.025em;font-size:17px}
+.wf-row,.cut,.memory,.intelligence,.wf-priority,.clickable,.wf-lab,.review-line{overflow-wrap:anywhere;min-width:0}
+.wf-priority{background:var(--soft);padding:15px 18px;border-left:3px solid var(--accent);margin:14px 0 18px}
+.memory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}
+.memory{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border:1px solid var(--rule);padding:18px;border-radius:10px}
+.memory small:last-child{margin-top:auto;padding-top:12px;font-size:13px}
+.intelligence,.wf-lab,.portal-review{padding-top:22px;border-top:2px solid var(--ink)}
+.intelligence .actions,.wf-lab .actions,.portal-review .actions,.intelligence h3{margin-top:18px}
+.wf-lab h2{margin-top:6px}
+.cut{grid-template-columns:minmax(56px,1fr) minmax(80px,3fr) minmax(64px,1fr) 16px;font-size:15px}
+.cut span:nth-child(3){text-align:right;font-weight:600}
+.cut progress{height:5px;margin:10px 0 0}
+@media(max-width:1180px){.workflow-strip button{gap:6px;padding-inline:6px}}
+@media(max-width:850px){.workflow-strip{grid-template-columns:1fr 1fr}.workflow-strip button{padding:10px 6px}}
+@media(max-width:630px){
+.wf-row{grid-template-columns:1fr 1fr 16px;gap:10px;font-size:15px}
+.wf-row>span:first-child{grid-column:1/3}.wf-row>svg{grid-row:1/3;grid-column:3}
+.wf-row>span:nth-child(3){text-align:right}
+.wf-tools input{max-width:none}.wf-tools .actions{gap:6px}.wf-tools button{padding:10px 12px}
+.workflow-strip button{gap:5px}.workflow-strip button b{font-size:19px}.workflow-strip svg{display:none}
+.wf-lab .panel-title,.portal-review .panel-title{flex-wrap:wrap}
+.cut{grid-template-columns:minmax(55px,1fr) minmax(65px,auto) 15px;gap:7px}
+.cut span:nth-child(2){grid-column:1/3;grid-row:2}.cut svg{grid-column:3;grid-row:1/3}
+}
+.wf-case{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:0 0 22px;border-radius:9px;padding:16px 20px;background:var(--soft);overflow-wrap:anywhere}
+.wf-case strong{display:block;font-size:20px;letter-spacing:-.035em}
+.wf-case span:last-child{font-size:14px;flex-shrink:0}
+.wf-case:hover{background:#e7e9e4}
+.draft-layout{width:100%;height:calc(100dvh - 144px);border:0}
+#drawer:has(.draft-layout){width:min(1100px,100%)}
+#drawer:has(.draft-layout) .dialog-body{padding:0}
+#drawer:has(.draft-layout) .draft-layout{height:calc(100dvh - 84px);display:block}
+@media(min-width:1011px) and (max-height:950px){
+.side{gap:14px;padding-block:16px}.side .nav{min-height:34px;padding-block:6px}.side .roster{padding-top:12px}
+.side .person{min-height:36px;padding-block:5px}
+}

@@ -1,0 +1,19 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+properties:
+  file.name:
+    displayName: Note
+views:
+  - type: table
+    name: Everything
+    order:
+      - file.name
+      - categories
+      - artist
+      - people
+      - created
+    sort:
+      - property: created
+        direction: DESC

@@ -1,0 +1,35 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Statements\"))"
+properties:
+  file.name:
+    displayName: Statement
+views:
+  - type: table
+    name: Statements
+    order:
+      - file.name
+      - date
+      - artist
+      - source
+      - rows
+      - flagged
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - date
+      - source
+      - rows
+      - flagged
+    sort:
+      - property: date
+        direction: DESC

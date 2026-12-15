@@ -1,0 +1,44 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "!file.inFolder(\"Daily\")"
+    - "file.name != this.file.name"
+    - "(file.name.toString().contains(this.file.name) || created.toString().contains(this.file.name) || date.toString().contains(this.file.name) || due.toString().contains(this.file.name) || start.toString().contains(this.file.name) || end.toString().contains(this.file.name) || file.hasLink(this.file))"
+properties:
+  file.name:
+    displayName: Note
+views:
+  - type: table
+    name: Daily
+    order:
+      - file.name
+      - categories
+      - artist
+      - people
+      - created
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Monthly
+    order:
+      - file.name
+      - categories
+      - artist
+      - people
+      - created
+    sort:
+      - property: created
+        direction: DESC
+  - type: table
+    name: Yearly
+    order:
+      - file.name
+      - categories
+      - artist
+      - people
+      - created
+    sort:
+      - property: created
+        direction: ASC

@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oDZ8aMpDKUqL7K7LdnFNQTS+dEFA3OTtBFu1VAsGd6E='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>June Park · Private dashboard</title><style>
+.viz-root{color-scheme:light;--bg:#ffffff;--fg:#000000;--mut:#5c5c5c;--line:#000000;--soft:#e6e6e6;
+--series-1:#000000;--deemph:#9a9a9a;--good:#007a14;--warn:#9a5b00;--crit:#c42b2c;
+font:15px/1.45 'Helvetica Neue', Helvetica, Arial, sans-serif;background:var(--bg);color:var(--fg);margin:0;-webkit-font-smoothing:antialiased}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#000000;
+--fg:#ffffff;--mut:#a8a8a8;--line:#ffffff;--soft:#2a2a2a;--series-1:#ffffff;--deemph:#666666;--good:#3fbf55;--warn:#e0a020;--crit:#ff6b6b}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#000000;--fg:#ffffff;--mut:#a8a8a8;--line:#ffffff;
+--soft:#2a2a2a;--series-1:#ffffff;--deemph:#666666;--good:#3fbf55;--warn:#e0a020;--crit:#ff6b6b}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px 64px}
+header.top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:14px}.sub{color:var(--mut);font-size:13px}
+h1{font-size:72px;line-height:.95;letter-spacing:-.05em;margin:36px 0 18px;font-weight:700}
+h2{font-size:15px;margin:0 0 12px;font-weight:700}
+h3.sec{font-size:32px;letter-spacing:-.035em;line-height:1;margin:40px 0 16px;font-weight:700}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.links a{border:1px solid var(--line);padding:7px 12px;text-decoration:none;color:var(--fg);font-size:13px;font-weight:600}
+.links a:hover{background:var(--fg);color:var(--bg)}
+.tabs{display:flex;flex-wrap:wrap;border-top:2px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:28px;background:var(--bg)}
+.tabs button{appearance:none;background:none;border:0;border-right:1px solid var(--soft);color:var(--fg);font:inherit;font-weight:600;font-size:14px;padding:13px 18px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--fg);color:var(--bg)}
+.tabs button:focus-visible{outline:2px solid var(--fg);outline-offset:-4px}
+.grid{display:grid;gap:24px}.g4{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.g2{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+.card{border-top:2px solid var(--line);padding:14px 0 0;min-width:0;overflow-x:auto}
+.tile .label{color:var(--mut);font-size:13px}.tile .value{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1.05;margin:4px 0}
+.tile .src{color:var(--mut);font-size:12px}
+.hero .value{font-size:64px}
+section.tab{display:none}section.tab.on{display:block}
+section.tab > * + *{margin-top:28px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
+td{padding:8px 8px 8px 0;border-bottom:1px solid var(--soft);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:1px 7px;border:1px solid currentColor;white-space:nowrap}
+.b-good{color:var(--good)}.b-warn{color:var(--warn)}.b-crit{color:var(--crit)}.b-mute{color:var(--mut)}
+.alert{border-top:4px solid var(--fg)}
+blockquote{margin:4px 0 0;padding-left:10px;border-left:2px solid var(--deemph);color:var(--mut);font-size:13px}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:4px 8px;font-size:12px;white-space:nowrap;display:none}
+details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
+.empty{color:var(--mut);font-size:14px;padding:6px 0}
+.bar{position:relative;height:8px;background:var(--soft);min-width:80px}.bar > i{position:absolute;inset:0 auto 0 0;background:var(--fg)}
+.pct{display:flex;gap:8px;align-items:center}.pct span{font-variant-numeric:tabular-nums;font-size:12px;min-width:3em;text-align:right}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-left:1px solid var(--soft);border-top:1px solid var(--soft)}
+.cal .dow{font-size:12px;color:var(--mut);padding:6px;border-right:1px solid var(--soft);border-bottom:1px solid var(--line)}
+.cal .day{min-height:92px;padding:6px;border-right:1px solid var(--soft);border-bottom:1px solid var(--soft);font-size:12px;min-width:0}
+.cal .day.out{color:var(--deemph)}.cal .day.today{outline:2px solid var(--fg);outline-offset:-2px}
+.cal .chip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;padding:1px 4px;border:1px solid var(--soft)}
+.cal .chip.show,.cal .chip.release{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.calbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.calbar button{appearance:none;background:none;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;font-weight:600;padding:8px 12px;cursor:pointer;min-height:36px}
+.calbar strong{font-size:22px;letter-spacing:-.02em}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+.wrap{overflow-wrap:anywhere}.headline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.quick{position:relative;z-index:1}.quick summary{font-size:15px;min-height:44px;line-height:44px;color:var(--fg);margin:0;font-weight:600}.quick .links{background:var(--bg);border:1px solid var(--line);padding:12px;position:absolute;right:0;flex-wrap:wrap;width:min(280px,75vw);top:100%}.quick .links a{flex-grow:1;font-size:15px;display:flex;align-items:center;min-height:32px;border:0;border-bottom:1px solid var(--soft)}.short{display:none}
+header.top{border-color:var(--soft);padding:18px 0}
+header.top .brand{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:17px;letter-spacing:-.03em}
+header.top .private{font-size:14px;font-weight:500;align-self:center;color:var(--mut);letter-spacing:0}
+h1{font-size:clamp(44px,6.8vw,72px);margin:30px 0 20px}
+h2{font-size:18px;letter-spacing:-.025em}.tabs{border-color:var(--soft);border-width:1px;gap:2px;padding:8px 0}
+.tabs button{border:0;border-radius:24px;min-height:46px;padding:11px 17px}
+.tabs button:hover:not([aria-selected=true]){background:var(--soft)}
+.tabs button:focus-visible,.cal button:focus-visible{outline:2px solid var(--warn);outline-offset:0}
+.today-list{border-top:2px solid var(--fg);padding-top:14px}.today-list h2{font-size:23px;margin-bottom:4px}
+.priority{display:grid;grid-template-columns:minmax(0,2fr) minmax(128px,1fr) auto;gap:16px;padding:13px 0;border-bottom:1px solid var(--soft);font-size:16px}
+.priority strong{letter-spacing:-.024em}.priority span{font-size:14px;color:var(--mut)}.priority time{font-weight:600;font-size:14px}
+.priority time.late{color:var(--crit)}
+.alert{border-top:1px solid var(--line)}.alert .sub{font-size:14px}
+.alert h2{font-size:16px}.alert h2 .badge{margin:0 4px 4px 0}
+.card{overscroll-behavior-x:contain}td{min-width:4.8em;overflow-wrap:normal}a{color:inherit}
+.cal button.day{font-family:inherit;background:transparent;text-align:left;color:inherit;cursor:pointer;appearance:none;border:0;border-right:1px solid var(--soft);border-bottom:1px solid var(--soft)}
+.cal button.day:hover,.cal button.day[aria-pressed=true]{background:var(--soft)}
+.calbar button{min-height:44px}.cal .chip{pointer-events:none}
+#day-detail{padding:15px 0;line-height:1.55}#day-detail p{margin:3px 0}
+@media (max-width:760px){
+.wrap{padding:0 16px 48px}.g2{grid-template-columns:minmax(0,1fr)}
+header.top{gap:4px;padding:14px 0}h1{margin:22px 0 16px}
+.tabs{margin-bottom:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.tabs button{font-size:clamp(13px,3.5vw,15px);min-height:48px;padding:9px 1px}.short{display:inline}.long{display:none}.headline h1{font-size:clamp(34px,10.7vw,52px)}
+.priority{grid-template-columns:1fr auto;gap:2px 10px}.priority time{grid-column:2;grid-row:1}.priority span{grid-column:1/-1}
+.cal .day{min-height:54px;box-sizing:border-box}.cal .chip{font-size:0;height:4px;padding:0;border:0;background:var(--mut);margin-top:2px}
+.calbar span{display:flex;gap:3px}.calbar button{font-size:14px;padding-inline:10px}.calbar strong{font-size:19px;order:-1;width:100%}
+.grid{gap:18px}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .value,.hero .value{font-size:32px}
+.tile .src{font-size:13px}.links a{min-height:30px;display:flex;align-items:center}
+}
+@media(max-width:640px){
+.stack,.stack tbody,.stack tr{display:block}.stack thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.stack tr{padding:10px 0;border-bottom:1px solid var(--soft)}
+.stack tr:first-child{border-top:1px solid var(--soft)}
+.stack td,.stack td.n{display:grid;grid-template-columns:minmax(78px,32%) minmax(0,1fr);gap:10px;align-items:baseline;border:0;padding:4px 0;font-size:15px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.stack td:before{content:attr(data-column);color:var(--mut);font-size:14px}
+.stack td:first-child>div{font-weight:600}.stack td:has(.badge){align-items:center}
+}
+@media print{.tabs,.links,.calbar button{display:none}.card,.priority{break-inside:avoid}.card{overflow:visible}}
+</style></head><body class="viz-root"><main class="wrap"><header class="top"><div class="brand">Demo · a fictional creator<span class="private">Private · Manager and team</span></div><div class="sub">Lee Park · built Dec 14, 2026 17:14</div></header><div class="headline"><h1>June Park</h1></div><div class="tabs" role="tablist" aria-label="Artist file"><button type="button" id="tab-overview" aria-controls="panel-overview" role="tab" aria-label="Overview" data-tab="overview" aria-selected="false">Overview</button><button type="button" id="tab-schedule" aria-controls="panel-schedule" role="tab" aria-label="Schedule" data-tab="schedule" aria-selected="false">Schedule</button><button type="button" id="tab-tour" aria-controls="panel-tour" role="tab" aria-label="Tour" data-tab="tour" aria-selected="false">Tour</button><button type="button" id="tab-music" aria-controls="panel-music" role="tab" aria-label="Music" data-tab="music" aria-selected="false">Music</button><button type="button" id="tab-fans" aria-controls="panel-fans" role="tab" aria-label="Fans &amp; merch" data-tab="fans" aria-selected="false"><span class="long">Fans &amp; merch</span><span class="short">Fans</span></button><button type="button" id="tab-outreach" aria-controls="panel-outreach" role="tab" aria-label="Outreach" data-tab="outreach" aria-selected="false">Outreach</button><button type="button" id="tab-money" aria-controls="panel-money" role="tab" aria-label="Money &amp; people" data-tab="money" aria-selected="false"><span class="long">Money &amp; people</span><span class="short">Money</span></button><button type="button" id="tab-packet" aria-controls="panel-packet" role="tab" aria-label="Packet" data-tab="packet" aria-selected="false">Packet</button></div><section class="tab" id="panel-overview" aria-labelledby="tab-overview" role="tabpanel" tabindex="0"><div class="today-list"><h2>First up</h2><div class="priority"><strong>Check footwear exclusivity</strong><span>Deals · Lee Park</span><time>Today</time></div><div class="priority"><strong>Respond to Mile Eight</strong><span>Deals · Lee Park</span><time>Today</time></div><div class="priority"><strong>Confirm paid media stops · Studio series</strong><span>Deals · Lee Park</span><time>2026-12-18</time></div><div class="priority"><strong>Review option or notice · Studio series</strong><span>Deals · Lee Park</span><time>2026-12-20</time></div></div><div class="grid g2"><div class="card"><h2>Waiting on Lee Park (0)</h2><div class="empty">Nothing is waiting.</div></div><div class="card"><h2>Next 7 days</h2><table class="stack"><thead><tr><th scope="col" class="">Date</th><th scope="col" class="">Type</th><th scope="col" class="">What</th></tr></thead><tbody><tr><td data-column="Date" class=""><div>2026-12-14</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Check footwear exclusivity</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-14</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Respond to Mile Eight</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-15</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Review the first studio cut</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-15</div></td><td data-column="Type" class=""><div>tasks</div></td><td data-column="What" class=""><div>Confirm revision limit with the producer</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-17</div></td><td data-column="Type" class=""><div>money</div></td><td data-column="What" class=""><div>Check expense · Series edit</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-18</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Confirm paid media stops · Studio series</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-19</div></td><td data-column="Type" class=""><div>money</div></td><td data-column="What" class=""><div>Check payment · Strideworks</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-20</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Review option or notice · Studio series</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-21</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Vertical cut for Reels</div></td></tr></tbody></table></div></div><div class="grid g2"><div class="card"><h2>Open actions from calls (0)</h2><div class="empty">No open actions. Drop a transcript in with <code>mimh thread</code>.</div></div><div class="card"><h2>Data</h2><div class="empty">No pulls yet. Run <code>mimh -a june-park pull</code>.</div></div></div></section><section class="tab" id="panel-schedule" aria-labelledby="tab-schedule" role="tabpanel" tabindex="0"><div class="card"><div class="calbar"><button type="button" id="cal-prev" aria-label="Previous month">‹ prev</button><strong id="cal-title">–</strong><span><button type="button" id="cal-today">today</button> <button type="button" id="cal-next" aria-label="Next month">next ›</button></span></div><div class="cal" id="cal" data-today="2026-12-14" data-events='[{&quot;date&quot;: &quot;2026-12-14&quot;, &quot;title&quot;: &quot;Check footwear exclusivity&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2026-12-14&quot;, &quot;title&quot;: &quot;Respond to Mile Eight&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2026-12-15&quot;, &quot;title&quot;: &quot;Review the first studio cut&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;June Park&quot;}, {&quot;date&quot;: &quot;2026-12-15&quot;, &quot;title&quot;: &quot;Confirm revision limit with the producer&quot;, &quot;kind&quot;: &quot;tasks&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2026-12-17&quot;, &quot;title&quot;: &quot;Check expense \u00b7 Series edit&quot;, &quot;kind&quot;: &quot;money&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2026-12-18&quot;, &quot;title&quot;: &quot;Confirm paid media stops \u00b7 Studio series&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2026-12-19&quot;, &quot;title&quot;: &quot;Check payment \u00b7 Strideworks&quot;, &quot;kind&quot;: &quot;money&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2026-12-20&quot;, &quot;title&quot;: &quot;Review option or notice \u00b7 Studio series&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2026-12-21&quot;, &quot;title&quot;: &quot;Vertical cut for Reels&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;June Park&quot;}, {&quot;date&quot;: &quot;2027-01-01&quot;, &quot;title&quot;: &quot;Check end of usage \u00b7 Studio series&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;Lee Park&quot;}, {&quot;date&quot;: &quot;2027-01-23&quot;, &quot;title&quot;: &quot;Check exclusivity expiry \u00b7 Studio series&quot;, &quot;kind&quot;: &quot;deals&quot;, &quot;note&quot;: &quot;Lee Park&quot;}]'></div><div id="day-detail" aria-live="polite"></div></div><div class="card"><h2>Agenda: everything ahead</h2><table class="stack"><thead><tr><th scope="col" class="">Date</th><th scope="col" class="">Type</th><th scope="col" class="">What</th><th scope="col" class="">Detail</th></tr></thead><tbody><tr><td data-column="Date" class=""><div>2026-12-14</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Check footwear exclusivity</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-14</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Respond to Mile Eight</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-15</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Review the first studio cut</div></td><td data-column="Detail" class=""><div>June Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-15</div></td><td data-column="Type" class=""><div>tasks</div></td><td data-column="What" class=""><div>Confirm revision limit with the producer</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-17</div></td><td data-column="Type" class=""><div>money</div></td><td data-column="What" class=""><div>Check expense · Series edit</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-18</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Confirm paid media stops · Studio series</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-19</div></td><td data-column="Type" class=""><div>money</div></td><td data-column="What" class=""><div>Check payment · Strideworks</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-20</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Review option or notice · Studio series</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2026-12-21</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Vertical cut for Reels</div></td><td data-column="Detail" class=""><div>June Park</div></td></tr><tr><td data-column="Date" class=""><div>2027-01-01</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Check end of usage · Studio series</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr><tr><td data-column="Date" class=""><div>2027-01-23</div></td><td data-column="Type" class=""><div>deals</div></td><td data-column="What" class=""><div>Check exclusivity expiry · Studio series</div></td><td data-column="Detail" class=""><div>Lee Park</div></td></tr></tbody></table></div></section><section class="tab" id="panel-tour" aria-labelledby="tab-tour" role="tabpanel" tabindex="0"><div class="grid g2"><div class="card"><h2>Travel: booked vs to book</h2><div class="empty">No travel yet: <code>mimh travel add</code>.</div></div><div class="card"><h2>Tour close-out</h2><div class="empty">No shows to close out yet.</div></div></div><div class="card"><h2>Ticket sales</h2><div class="empty">No shows yet: <code>mimh show add</code>, then <code>show count</code>.</div></div></section><section class="tab" id="panel-music" aria-labelledby="tab-music" role="tabpanel" tabindex="0"><div class="empty">No Chartex data yet: set sources.chartex in act.json, then pull.</div></section><section class="tab" id="panel-fans" aria-labelledby="tab-fans" role="tabpanel" tabindex="0"><div class="empty">No Shopify, Spotify for Artists or Apple Music for Artists data yet.</div></section><section class="tab" id="panel-outreach" aria-labelledby="tab-outreach" role="tabpanel" tabindex="0"><div class="grid g2"><div class="card"><h2>Outreach drafts (0)</h2><div class="empty">No outreach drafted yet.</div></div><div class="card"><h2>Posts and ads (0)</h2><div class="empty">Nothing queued yet.</div></div></div></section><section class="tab" id="panel-money" aria-labelledby="tab-money" role="tabpanel" tabindex="0"><div class="grid g4"><div class="card tile"><div class="label">Open balance · USD</div><div class="value">4,500.00</div><div class="src">Receivables</div></div><div class="card tile"><div class="label">AI spend this month</div><div class="value">$0</div><div class="src">cap $60</div></div></div><div class="grid g2"><div class="card"><h2>Money owed in</h2><table class="stack"><thead><tr><th scope="col" class="">Stage</th><th scope="col" class="">Entry</th><th scope="col" class="">Who</th><th scope="col" class="n">Balance</th><th scope="col" class="">Due</th></tr></thead><tbody><tr><td data-column="Stage" class=""><div><span class="badge b-warn">◷ invoiced</span></div></td><td data-column="Entry" class=""><div>Studio series · installment one</div></td><td data-column="Who" class=""><div>Strideworks</div></td><td data-column="Balance" class="n"><div>USD 4,500.00</div></td><td data-column="Due" class=""><div>2026-12-19</div></td></tr></tbody></table></div><div class="card"><h2>Key people: last touch vs cadence</h2><div class="empty">No one yet: <code>mimh people touch</code>.</div></div></div><div class="grid g2"><div class="card"><h2>Agent runs</h2><div class="empty">No runs yet.</div></div></div></section><section class="tab" id="panel-packet" aria-labelledby="tab-packet" role="tabpanel" tabindex="0"><div class="card"><h2>June Park: the whole file</h2><div class="empty">Add a packet in act.json: [{section, label, value, url}].</div></div></section><footer>Private working copy for Lee Park and team. Generate a separate artist update before sharing.</footer></main><script>
+(function(){
+var tabs=Array.from(document.querySelectorAll('.tabs button')),secs=Array.from(document.querySelectorAll('section.tab'));
+function show(id){
+ if(!tabs.some(t=>t.dataset.tab===id))id='overview';
+ secs.forEach(s=>s.classList.toggle('on',s.id==='panel-'+id));
+ tabs.forEach(t=>{t.setAttribute('aria-selected',String(t.dataset.tab===id));t.tabIndex=t.dataset.tab===id?0:-1;});
+ if(history.replaceState && location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+}
+tabs.forEach((t,i)=>{
+ t.addEventListener('click',()=>show(t.dataset.tab));
+ t.addEventListener('keydown',e=>{
+  let to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key];
+  if(to===undefined)return;
+  e.preventDefault();const active=tabs[(tabs.length+to)%tabs.length];
+  show(active.dataset.tab);active.focus();
+ });
+});
+show(location.hash.slice(1));
+document.addEventListener('click',e=>{const links=document.querySelector('.quick');if(links&&!links.contains(e.target))links.open=false;});
+document.addEventListener('keydown',e=>{const links=document.querySelector('.quick');if(e.key==='Escape'&&links?.open){links.open=false;links.querySelector('summary').focus();}});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+document.querySelectorAll('.chart').forEach(function(c){
+ var pts=JSON.parse(c.dataset.pts),svg=c.querySelector('svg'),tip=c.querySelector('.tip'),
+     cross=svg.querySelector('.cross'),dot=svg.querySelector('.dot'),W=600;
+ function mv(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,
+   i=Math.round((x-pts.x0)/pts.dx);i=Math.max(0,Math.min(pts.p.length-1,i));var p=pts.p[i];if(!p)return;
+   cross.setAttribute('x1',p[2]);cross.setAttribute('x2',p[2]);cross.style.display='';
+   dot.setAttribute('cx',p[2]);dot.setAttribute('cy',p[3]);dot.style.display='';
+   tip.textContent=p[0]+' · '+p[1];tip.style.display='block';
+   var left=p[2]/W*r.width;tip.style.left=Math.max(0,Math.min(left+8,r.width-tip.offsetWidth))+'px';tip.style.top='0px';}
+ svg.addEventListener('pointermove',mv);
+ svg.addEventListener('pointerleave',function(){tip.style.display='none';cross.style.display='none';dot.style.display='none'});
+});
+var calEl=document.getElementById('cal');
+if(calEl){var ev=JSON.parse(calEl.dataset.events),today=calEl.dataset.today,cur=today.slice(0,7);
+ function pad(n){return(n<10?'0':'')+n}
+ function inspect(key,button){
+  calEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  const panel=document.getElementById('day-detail');
+  panel.textContent='';
+  const heading=document.createElement('strong');heading.textContent=key;panel.appendChild(heading);
+  ev.filter(e=>e.date===key).forEach(e=>{
+   const line=document.createElement('p');
+   line.textContent=e.title+' · '+e.kind+(e.note?' · '+e.note:'');
+   panel.appendChild(line);
+  });
+ }
+ function draw(){document.getElementById('day-detail').textContent='Choose a marked date for its full agenda.';var y=+cur.slice(0,4),m=+cur.slice(5,7)-1,first=new Date(Date.UTC(y,m,1)),start=new Date(first);
+  start.setUTCDate(1-first.getUTCDay());
+  document.getElementById('cal-title').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+  calEl.textContent='';['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(d){var e=document.createElement('div');e.className='dow';e.textContent=d;calEl.appendChild(e)});
+  for(var i=0;i<42;i++){var d=new Date(start);d.setUTCDate(start.getUTCDate()+i);
+   var key=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
+   if(i>=35&&d.getUTCMonth()!==m)break;
+   const entries=ev.filter(e=>e.date===key),c=document.createElement(entries.length?'button':'div');
+   if(entries.length){
+    c.type='button';
+    c.setAttribute('aria-pressed','false');
+    c.setAttribute('aria-label',key+' · '+entries.length+' scheduled');
+    c.addEventListener('click',function(){inspect(this.dataset.key,this)});c.dataset.key=key;
+   }
+   c.className='day'+(d.getUTCMonth()!==m?' out':'')+(key===today?' today':'');
+   var n=document.createElement('div');n.textContent=d.getUTCDate();c.appendChild(n);
+   entries.slice(0,4).forEach(function(e){var s=document.createElement('span');
+    s.className='chip '+e.kind.split(' ')[0];s.textContent=e.title;s.title=e.kind+': '+e.title+(e.note?' · '+e.note:'');c.appendChild(s)});
+   calEl.appendChild(c);}}
+ function step(k){var y=+cur.slice(0,4),m=+cur.slice(5,7)-1+k;y+=Math.floor(m/12);m=((m%12)+12)%12;cur=y+'-'+pad(m+1);draw()}
+ document.getElementById('cal-prev').onclick=function(){step(-1)};
+ document.getElementById('cal-next').onclick=function(){step(1)};
+ document.getElementById('cal-today').onclick=function(){cur=today.slice(0,7);draw()};
+ draw();}
+})();
+</script></body></html>

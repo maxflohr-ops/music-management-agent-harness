@@ -1,0 +1,46 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("Templates")'
+    - "list(categories).contains(link(\"Recordings\"))"
+properties:
+  file.name:
+    displayName: Recording
+views:
+  - type: table
+    name: Recordings
+    order:
+      - file.name
+      - artist
+      - isrc
+      - genre
+      - related
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Artist
+    filters:
+      and:
+        - "list(artist).contains(this)"
+    order:
+      - file.name
+      - isrc
+      - genre
+      - related
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Related
+    filters:
+      and:
+        - "list(related).contains(this)"
+    order:
+      - file.name
+      - artist
+      - isrc
+      - genre
+    sort:
+      - property: file.name
+        direction: ASC

@@ -1,0 +1,13 @@
+filters:
+  and:
+    - file.inFolder("Attachments")
+views:
+  - type: table
+    name: Attachments
+    order:
+      - file.name
+      - file.ext
+      - file.size
+    sort:
+      - property: file.name
+        direction: ASC
