@@ -664,7 +664,10 @@ def run(act, args):
         print(f"Watching {act.act}'s group chat every {every}s. Ctrl-C stops.")
         try:
             while True:
-                _print_pass(scan(act))
+                try:
+                    _print_pass(scan(act))
+                except (sqlite3.OperationalError, OSError) as exc:   # Messages busy or asleep: try again
+                    print(f"problem: {exc}", file=sys.stderr)
                 time.sleep(every)
         except KeyboardInterrupt:
             return 0
