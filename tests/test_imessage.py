@@ -338,3 +338,57 @@ def test_setup_by_command_texts_you_once(act, chat, sent):
     assert main(["-a", act.slug, "imessage", "setup", "--dm", ARTIST, "--approve-from", DANA, "--send",
                  "--db", str(chat.path)]) == 0
     assert len(sent) == 1 and sent[0][0] == SELF_CHAT and "florra chat is on for Harbor Lights" in sent[0][1]
+
+
+DM = "iMessage;-;+15550000002"
+
+
+def _chat_setup(act, chat):
+    chat.add("dm", ARTIST, "florra before setup")
+    imessage.setup(act, dm=ARTIST, approve_in_chat=True, send=True, db=str(chat.path))
+    return Act.load(act.slug, base=act.root.parent)
+
+
+def test_approve_right_in_the_chat(act, chat, sent):
+    a = _chat_setup(act, chat)
+    assert a.sources["imessage"]["approve_in_chat"] is True and a.sources["imessage"]["approve_chat"] == ""
+    chat.add("dm", ARTIST, "florra update my spotify link to https://open.spotify.com/artist/FICTION2")
+    res = imessage.scan(a)
+    code = res["requests"][0]["code"]
+    assert sent == [(DM, f"Got it · {code}\nChange: Spotify link → https://open.spotify.com/artist/FICTION2 (new)\n"
+                         f"Reply once approved: “Updated your Spotify link in your file: "
+                         f"https://open.spotify.com/artist/FICTION2 — Florra”\n"
+                         f"Dana: text “yes {code}” to do it, or “no {code}”.")]
+    chat.add("dm", DANA, sent[0][1], mine=True)                 # the card's own echo approves nothing
+    chat.add("dm", ARTIST, f"yes {code}")                       # the artist can't approve
+    assert imessage.scan(a)["answers"] == [] and len(sent) == 1
+    chat.add("dm", DANA, f"yes {code}", mine=True)              # you, from any of your devices
+    res = imessage.scan(a)
+    assert res["answers"][0]["status"] == "sent" and res["answers"][0]["via"] == "chat"
+    assert sent[-1] == (DM, "Updated your Spotify link in your file: https://open.spotify.com/artist/FICTION2 — Florra")
+    assert Act.load(a.slug, base=a.root.parent).links[0]["url"].endswith("FICTION2")
+
+
+def test_in_chat_answers_count_only_in_their_own_chat(act, chat, sent):
+    a = _chat_setup(act, chat)
+    chat.add("dm", ARTIST, "florra add my website link https://harbor.example")
+    code = imessage.scan(a)["requests"][0]["code"]
+    chat.add(GROUP, DANA, f"yes {code}", mine=True)
+    chat.add(OTHER_GROUP, DANA, f"yes {code}", mine=True)
+    chat.add("dm", DANA, f"sure, yes {code}", mine=True)
+    imessage.scan(a)
+    assert imessage.status(a)[0]["status"] == "waiting"
+    chat.add("dm", DANA, f"no {code}", mine=True)
+    assert imessage.scan(a)["answers"][0]["status"] == "declined"
+    assert len(sent) == 1 and Act.load(a.slug, base=a.root.parent).links == []
+
+
+def test_in_chat_blocked_reply_gets_a_holding_line(act, chat, sent):
+    a = _chat_setup(act, chat)
+    raw = json.loads((a.root / "act.json").read_text())
+    raw["rules"]["no_tour_copy"] = "tour is on hold"
+    (a.root / "act.json").write_text(json.dumps(raw))
+    chat.add("dm", ARTIST, "florra add my tickets link https://www.bandsintown.com/a/0000")
+    res = imessage.scan(a)
+    assert res["requests"][0]["status"] == "refused"
+    assert sent == [(DM, "Got it. Dana will handle this one.")]

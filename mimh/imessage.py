@@ -45,8 +45,8 @@ from urllib.parse import quote, urlsplit
 from .approvals import NO, YES
 
 DEFAULT_DB = "~/Library/Messages/chat.db"
-DEFAULTS = {"groups": [], "allow": [], "approve_from": [], "approve_chat": "", "trigger": "florra",
-            "send": False, "sign": "— Florra", "channel": "iMessage group", "db": ""}
+DEFAULTS = {"groups": [], "allow": [], "approve_from": [], "approve_chat": "", "approve_in_chat": False,
+            "trigger": "florra", "send": False, "sign": "— Florra", "channel": "iMessage group", "db": ""}
 GROUP_ID = re.compile(r"^(iMessage|SMS|any);[+-];[^\s;]{3,120}$")   # ;+; a group, ;-; a one-to-one thread
 ANSWER = re.compile(r"^\s*(yes|y|no|n)\s+(c[a-f0-9]{5,16})\s*[.!]?\s*$", re.I)
 URL = re.compile(r"https?://[^\s<>\"'“”‘’]+", re.I)
@@ -118,6 +118,7 @@ def config(act, *, require=True) -> dict:
     cfg["members"] = _members(cfg["allow"])
     cfg["approvers"] = {norm_handle(x) for x in cfg["approve_from"] or [] if norm_handle(x)}
     cfg["send"] = cfg["send"] is True
+    cfg["approve_in_chat"] = cfg["approve_in_chat"] is True
     trigger = str(cfg["trigger"] or "").strip()
     if not re.fullmatch(r"[A-Za-z][\w-]{1,30}", trigger):
         raise ValueError("Choose a one-word trigger, like florra")
@@ -130,8 +131,8 @@ def config(act, *, require=True) -> dict:
             raise ValueError(f"Not a chat ID: {bad[0]!r}. They look like iMessage;+;chat123... or iMessage;-;+15551234567")
         if not cfg["members"]:
             raise ValueError("List who can make requests (sources.imessage.allow). An empty list is not allowed")
-        if cfg["send"] and not (cfg["approvers"] and cfg["approve_chat"]):
-            raise ValueError("Sending needs your own text-yourself thread for approvals. Run setup with --approve-from")
+        if cfg["send"] and not cfg["approve_in_chat"] and not (cfg["approvers"] and cfg["approve_chat"]):
+            raise ValueError("Sending needs a place for your yes: --approve-in-chat, or --approve-from for your own thread")
         if cfg["approve_chat"] and cfg["approve_chat"] in cfg["groups"]:
             raise ValueError("Your approval thread can't also be the artist's chat")
     return cfg
@@ -382,7 +383,25 @@ def scan(act) -> dict:
         for r in _rows(con, int(box.state["watermark"]), cfg):
             box.state["watermark"] = max(int(box.state["watermark"]), int(r["rowid"]))
             text = (r["text"] or attributed_text(r["attributedBody"]) or "").strip()
-            if r["is_from_me"] or not text or not r["handle"]:
+            if not text:
+                out["ignored"] += 1
+                continue
+            if r["is_from_me"]:
+                # Only your own Apple ID writes these rows. In the artist's chat, with in-chat approval
+                # on, a message that is exactly "yes CODE" or "no CODE" is your answer. The harness's own
+                # posts never are, so its echoes can't approve anything.
+                a = ANSWER.match(text) if cfg["approve_in_chat"] and r["chat"] in cfg["groups"] else None
+                code = a.group(2).lower() if a else ""
+                if code in box.requests and box.requests[code].get("chat") == r["chat"]:
+                    try:
+                        out["answers"].append(_answer(act, cfg, box, code, a.group(1), via="chat"))
+                    except (ValueError, KeyError, OSError) as exc:
+                        out["problems"].append(f"{code}: {exc}")
+                        _notify(cfg, f"Couldn't do {code}: {exc}")
+                else:
+                    out["ignored"] += 1
+                continue
+            if not r["handle"]:
                 out["ignored"] += 1
                 continue
             who = norm_handle(r["handle"])
@@ -430,6 +449,8 @@ def _request(act, cfg, box, r, who, request) -> dict:
     except ValueError as exc:
         _notify(cfg, f"{act.act} · {sender} asked “{_clip(request)}”. "
                      f"No reply was drafted: {exc}")
+        if cfg["approve_in_chat"] and cfg["send"]:
+            _post(r["chat"], f"Got it. {_first_name(act.decider)} will handle this one.")
         return {"code": "", "rowid": rowid, "chat": r["chat"], "status": "refused", "reason": str(exc)}
     code = row["id"]
     if not added:
@@ -443,14 +464,34 @@ def _request(act, cfg, box, r, who, request) -> dict:
            "request": request, "kind": plan["kind"], "link": plan.get("link"), "reply": body,
            "status": "waiting", "created": _now()}
     box.requests[code] = req
-    lines = [f"{act.act} · {code}", f"{sender}: “{_clip(request)}”"]
+    change = ""
     if plan["kind"] == "link":
         link = plan["link"]
-        lines.append(f"Change: {link['label']} link → {link['url']}"
-                     + (f" (was {link['previous']})" if link["previous"] else " (new)"))
+        change = (f"Change: {link['label']} link → {link['url']}"
+                  + (f" (was {link['previous']})" if link["previous"] else " (new)"))
+    if cfg["approve_in_chat"] and cfg["send"]:
+        lines = [f"Got it · {code}"] + ([change] if change else []) + [
+            f"Reply once approved: “{body}”",
+            f"{_first_name(act.decider)}: text “yes {code}” to do it, or “no {code}”."]
+        try:
+            SENDER(r["chat"], "\n".join(lines))
+            req["card"] = _now()
+        except (OSError, subprocess.SubprocessError) as exc:
+            req["card_error"] = str(exc)[:300]
+            print(f"mimh imessage · could not post the request in the chat: {exc}", file=sys.stderr)
+        return req
+    lines = [f"{act.act} · {code}", f"{sender}: “{_clip(request)}”"] + ([change] if change else [])
     lines += [f"Reply: “{body}”", f"Text back “yes {code}” to do it, or “no {code}”."]
     _notify(cfg, "\n".join(lines))
     return req
+
+
+def _post(chat, text):
+    """A fixed holding line in the artist's chat. Failures never stop a pass."""
+    try:
+        SENDER(chat, text)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"mimh imessage · could not post in the chat: {exc}", file=sys.stderr)
 
 
 def _clip(text, n=240):
@@ -591,7 +632,22 @@ def _thread_with(con, handle) -> str:
     return hits[0] if len(hits) == 1 else ""
 
 
-def setup(act, *, group="", allow=(), approve_from=(), trigger="florra", send=False, db="", dm=""):
+def ping_messages() -> None:
+    """Ask Messages for its name, so macOS asks about controlling it now. Sends nothing."""
+    if sys.platform != "darwin":
+        return
+    p = subprocess.run(["osascript", "-e", 'tell application "Messages" to get name'], text=True,
+                       capture_output=True, timeout=60)
+    if p.returncode:
+        raise PermissionError("Allow Terminal to control Messages (System Settings → Privacy & Security → "
+                              "Automation), then run setup again")
+
+
+PING = ping_messages
+
+
+def setup(act, *, group="", allow=(), approve_from=(), trigger="florra", send=False, db="", dm="",
+          approve_in_chat=False):
     """Save the chat settings in act.json and start listening from now, never from history.
 
     Use a group chat (--group), or the one-to-one thread with the artist (--dm) when the artist and
@@ -607,8 +663,8 @@ def setup(act, *, group="", allow=(), approve_from=(), trigger="florra", send=Fa
     if not members:
         raise ValueError("Add at least one person who can make requests with --allow")
     approvers = {norm_handle(x) for x in approve_from if norm_handle(x)}
-    if send and not approvers:
-        raise ValueError("Sending needs --approve-from: your own number or Apple ID email")
+    if send and not approvers and not approve_in_chat:
+        raise ValueError("Sending needs a place for your yes: --approve-in-chat, or --approve-from for your own thread")
     probe = {**DEFAULTS, "db": db}
     with closing(_connect(probe)) as con:
         if dm:
@@ -629,7 +685,7 @@ def setup(act, *, group="", allow=(), approve_from=(), trigger="florra", send=Fa
         own = _own_thread(con, approvers) if approvers else ""
         if own and own == group:
             raise ValueError("Your approval thread can't also be the artist's chat")
-        if approvers and not own:
+        if approvers and not own and not approve_in_chat:
             raise ValueError("Text yourself once from your phone (any message), then run setup again")
         start = _latest(con)
     path = act.root / "act.json"
@@ -640,6 +696,7 @@ def setup(act, *, group="", allow=(), approve_from=(), trigger="florra", send=Fa
     allow = [{"id": m, "name": names[m]} if names.get(m) else m for m in dict.fromkeys(members)]
     sources["imessage"] = {**old, "groups": [group], "allow": allow,
                            "approve_from": sorted(approvers), "approve_chat": own,
+                           "approve_in_chat": bool(approve_in_chat),
                            "trigger": trigger, "send": bool(send), "sign": old.get("sign", DEFAULTS["sign"]),
                            "channel": old.get("channel", DEFAULTS["channel"]), "db": db}
     channel = sources["imessage"]["channel"]
@@ -664,6 +721,8 @@ def register(sub):
     p.add_argument("--approve-from", action="append", default=[], help="your own number or Apple ID email")
     p.add_argument("--trigger", default="florra")
     p.add_argument("--send", action="store_true", help="send approved replies and your notes by Messages")
+    p.add_argument("--approve-in-chat", action="store_true",
+                   help="post each request in the artist's chat and take your yes or no there")
     p.add_argument("--db", default="", help="a different Messages database (testing)")
     p.add_argument("--every", type=int, default=20, help="seconds between passes for watch")
 
@@ -686,11 +745,15 @@ def run(act, args):
             print(f"{g['id']}\n  {g['name'] or '(no name)'} · {', '.join(g['members'])} · last {g['last'] or '-'}")
         return 0
     if args.action == "setup":
+        if args.send:
+            PING()
         s = setup(act, group=args.group, allow=args.allow, approve_from=args.approve_from,
-                  trigger=args.trigger, send=args.send, db=args.db, dm=args.dm)
+                  trigger=args.trigger, send=args.send, db=args.db, dm=args.dm,
+                  approve_in_chat=args.approve_in_chat)
         print(f"{act.act}: listening to {s['groups'][0]} for “{s['trigger']} …” from "
               f"{', '.join(x if isinstance(x, str) else x.get('id', '') for x in s['allow'])}. "
-              + ("Replies send after your yes." if s["send"] else "Sending is off: approved replies become handoff files."))
+              + ("Replies send after your yes" + (", given right in that chat." if s["approve_in_chat"] else ".")
+                 if s["send"] else "Sending is off: approved replies become handoff files."))
         # A first note to your own thread, so macOS asks about controlling Messages while you're at the Mac.
         _notify(config(act), f"florra chat is on for {act.act}. Their texts that start with “{s['trigger']}” "
                              "come here first. Reply yes or no with the code.")

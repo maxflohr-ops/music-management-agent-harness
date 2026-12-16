@@ -1,6 +1,6 @@
 # The florra group chat
 
-Your artist texts a request to a chat you share with them. You approve it with a text to yourself. Then the harness makes the change and replies in the group. Nothing changes and nothing sends before your yes.
+Your artist texts a request to a chat you share with them. You approve it, either right in that chat or with a text to yourself. Then the harness makes the change and replies in the chat. Nothing changes and no reply goes out before your yes.
 
 This runs on a Mac that is signed in to Messages with your Apple ID. It needs no model, account or network. Replies come from your own number and end with a sign-off, "— Florra" by default, so the artist can tell the harness from you.
 
@@ -10,7 +10,10 @@ This runs on a Mac that is signed in to Messages with your Apple ID. It needs no
 - **Answers only listed people.** A message counts when someone you allowed sends it and it starts with the trigger word, `florra` by default. Every other message is skipped, including yours.
 - **Turns each request into a draft.** The reply goes into the same approvals queue as every other draft, with the house rules, duplicate checks and exact-copy hash.
 - **Updates links.** "florra update my spotify link to https://…" stages a change to the profile's links, the buttons on the private dashboard. Only plain `https` links with a real host are accepted. Anything else, and any other request, gets a "passed this to you" reply for your review.
-- **Waits for your answer.** It texts you the request, the change and the exact reply with a code. Text back `yes CODE` or `no CODE`. You can also answer on the Mac with `imessage answer CODE yes`.
+- **Waits for your answer.** It shows the change and the exact reply with a code. Answer `yes CODE` or `no CODE`. You choose where:
+  - **In the chat** (`--approve-in-chat`): it posts “Got it · CODE” with the proposed reply in the artist's chat, and you answer there from any of your devices. The artist sees the request is waiting on you. Only your own messages that are exactly `yes CODE` or `no CODE` count. The artist can't approve, and the harness's own posts never match.
+  - **In your text-yourself thread** (`--approve-from`): the artist sees nothing until you approve.
+  - **On the Mac:** `imessage answer CODE yes`.
 - **Then acts once.** On yes it applies the link change and sends the approved reply to the group. If the link changed since the request, it refuses and nothing sends. A reply is never sent twice. An interrupted send waits for you to check the chat.
 
 ## Set it up
@@ -25,9 +28,11 @@ This runs on a Mac that is signed in to Messages with your Apple ID. It needs no
 ```sh
 python3 -m mimh -a riverside imessage setup \
   --dm +15551234567 \
-  --approve-from +15557654321 \
+  --approve-in-chat \
   --send
 ```
+
+Use `--approve-from +15557654321` with your own number instead of, or as well as, `--approve-in-chat` to answer in your text-yourself thread. With both, notes about problems go to your own thread.
 
 For a group, use `--group "iMessage;+;chat123…" --allow +15551234567` instead of `--dm`. `--allow` is each person who can make requests (repeat it). `--approve-from` is your own number or Apple ID email. Leave out `--send` to keep sending off. Approved replies then become manual handoff files, as everywhere else in the harness.
 
