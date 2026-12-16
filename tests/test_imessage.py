@@ -331,3 +331,10 @@ def test_threads_that_cannot_be_the_artist_chat(act, chat):
         imessage.setup(act, dm=COUSIN, db=str(chat.path))
     with pytest.raises(ValueError, match="someone you allowed"):
         imessage.setup(act, group=SELF_CHAT, allow=[ARTIST], db=str(chat.path))
+
+
+def test_setup_by_command_texts_you_once(act, chat, sent):
+    chat.add(GROUP, ARTIST, "florra hello")
+    assert main(["-a", act.slug, "imessage", "setup", "--dm", ARTIST, "--approve-from", DANA, "--send",
+                 "--db", str(chat.path)]) == 0
+    assert len(sent) == 1 and sent[0][0] == SELF_CHAT and "florra chat is on for Harbor Lights" in sent[0][1]

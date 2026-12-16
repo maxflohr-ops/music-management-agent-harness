@@ -691,6 +691,9 @@ def run(act, args):
         print(f"{act.act}: listening to {s['groups'][0]} for “{s['trigger']} …” from "
               f"{', '.join(x if isinstance(x, str) else x.get('id', '') for x in s['allow'])}. "
               + ("Replies send after your yes." if s["send"] else "Sending is off: approved replies become handoff files."))
+        # A first note to your own thread, so macOS asks about controlling Messages while you're at the Mac.
+        _notify(config(act), f"florra chat is on for {act.act}. Their texts that start with “{s['trigger']}” "
+                             "come here first. Reply yes or no with the code.")
         return 0
     if args.action == "scan":
         _print_pass(scan(act))
