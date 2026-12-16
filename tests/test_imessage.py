@@ -308,3 +308,26 @@ def test_cli_scan_prints_the_request(act, chat, sent, capsys):
     assert main(["-a", a.slug, "imessage", "scan"]) == 0
     out = capsys.readouterr().out
     assert "waiting" in out and "link" in out
+
+
+def test_one_to_one_thread_with_the_artist(act, chat, sent):
+    chat.add("dm", ARTIST, "florra old message before setup")
+    imessage.setup(act, dm=ARTIST, approve_from=[DANA], send=True, db=str(chat.path))
+    a = Act.load(act.slug, base=act.root.parent)
+    dm = "iMessage;-;+15550000002"
+    assert a.sources["imessage"]["groups"] == [dm] and a.sources["imessage"]["allow"] == [ARTIST]
+    chat.add("dm", ARTIST, "florra update my apple music link to https://music.apple.com/us/artist/fiction/1")
+    chat.add(GROUP, ARTIST, "florra this group is not the configured chat now")
+    res = imessage.scan(a)
+    assert len(res["requests"]) == 1 and sent[-1][1].startswith("Harbor Lights · ")
+    code = _code(sent)
+    chat.add(SELF_CHAT, DANA, f"yes {code}")
+    imessage.scan(a)
+    assert [c for c, t in sent if c == dm] == [dm]
+
+
+def test_threads_that_cannot_be_the_artist_chat(act, chat):
+    with pytest.raises(ValueError, match="No single text thread"):
+        imessage.setup(act, dm=COUSIN, db=str(chat.path))
+    with pytest.raises(ValueError, match="someone you allowed"):
+        imessage.setup(act, group=SELF_CHAT, allow=[ARTIST], db=str(chat.path))

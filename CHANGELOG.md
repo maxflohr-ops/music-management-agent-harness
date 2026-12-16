@@ -2,10 +2,10 @@
 
 ## Unreleased · next review candidate
 
-- **The florra group chat.** An artist texts a request in a shared iMessage group, starting with “florra”. A link request stages a change to the profile's links. The manager gets the request, the change and the exact reply in their own text-yourself thread, and answers `yes CODE` or `no CODE`. On yes the harness applies the change and sends the approved reply, signed “— Florra”. See [the guide](docs/imessage.md).
+- **The florra group chat.** An artist texts a request starting with “florra”, in a shared iMessage group or their one-to-one thread with the manager. A link request stages a change to the profile's links. The manager gets the request, the change and the exact reply in their own text-yourself thread, and answers `yes CODE` or `no CODE`. On yes the harness applies the change and sends the approved reply, signed “— Florra”. See [the guide](docs/imessage.md).
 - Reads the macOS Messages database read-only, and only the listed group chats and the manager's own thread. Only listed members with the trigger word count. Replies go through the normal approvals queue and house rules. A stale link change is refused, and an interrupted send is never repeated without a check.
 - Sending is off by default. Without it, an approved reply becomes a manual handoff. No model, network or background job is involved. Needs Full Disk Access for the app that runs `mimh`, and Automation permission for Messages on the first send.
-- No journal migration. 18 new checks in tests/test_imessage.py use a fixture Messages database.
+- No journal migration. 20 new checks in tests/test_imessage.py use a fixture Messages database.
 
 ## 0.3.1rc1 · review candidate
 

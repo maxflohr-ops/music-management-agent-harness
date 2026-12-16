@@ -2,7 +2,8 @@
 
 The harness reads the macOS Messages database read-only, and only two kinds of chat:
 
-  - the group chats listed in act.json under sources.imessage.groups
+  - the artist's chat listed in act.json under sources.imessage.groups: a group chat, or the
+    one-to-one thread with the artist when it's just the two of you
   - the manager's own text-yourself thread (sources.imessage.approve_from), for yes or no
 
 A group message counts only when a listed member (sources.imessage.allow) sends it and it
@@ -20,6 +21,7 @@ manual handoff file instead, as everywhere else in the harness. This module neve
 itself: run `imessage scan` once, or `imessage watch` while you want it listening.
 
   mimh -a <act> imessage groups          group chats on this Mac, to find the one to use
+  mimh -a <act> imessage setup --dm +15551234567 --approve-from +15557654321 [--send]
   mimh -a <act> imessage setup --group ID --allow +15551234567 --approve-from +15557654321 [--send]
   mimh -a <act> imessage scan            one pass: new requests, then answers
   mimh -a <act> imessage watch           scan every 20 seconds until stopped
@@ -45,7 +47,7 @@ from .approvals import NO, YES
 DEFAULT_DB = "~/Library/Messages/chat.db"
 DEFAULTS = {"groups": [], "allow": [], "approve_from": [], "approve_chat": "", "trigger": "florra",
             "send": False, "sign": "— Florra", "channel": "iMessage group", "db": ""}
-GROUP_ID = re.compile(r"^(iMessage|SMS|any);\+;[^\s;]{3,120}$")
+GROUP_ID = re.compile(r"^(iMessage|SMS|any);[+-];[^\s;]{3,120}$")   # ;+; a group, ;-; a one-to-one thread
 ANSWER = re.compile(r"^\s*(yes|y|no|n)\s+(c[a-f0-9]{5,16})\s*[.!]?\s*$", re.I)
 URL = re.compile(r"https?://[^\s<>\"'“”‘’]+", re.I)
 LINK_WORDS = re.compile(r"\b(link|url|update|change|swap|replace|set|point|add|new)\b", re.I)
@@ -125,11 +127,13 @@ def config(act, *, require=True) -> dict:
             raise ValueError(f"No group chat set for {act.act}. Run `mimh -a {act.slug} imessage setup` first")
         bad = [g for g in cfg["groups"] if not GROUP_ID.fullmatch(g)]
         if bad:
-            raise ValueError(f"Not a group chat ID: {bad[0]!r}. Group IDs look like iMessage;+;chat123...")
+            raise ValueError(f"Not a chat ID: {bad[0]!r}. They look like iMessage;+;chat123... or iMessage;-;+15551234567")
         if not cfg["members"]:
             raise ValueError("List who can make requests (sources.imessage.allow). An empty list is not allowed")
         if cfg["send"] and not (cfg["approvers"] and cfg["approve_chat"]):
             raise ValueError("Sending needs your own text-yourself thread for approvals. Run setup with --approve-from")
+        if cfg["approve_chat"] and cfg["approve_chat"] in cfg["groups"]:
+            raise ValueError("Your approval thread can't also be the artist's chat")
     return cfg
 
 
@@ -416,15 +420,15 @@ def _request(act, cfg, box, r, who, request) -> dict:
     request = request[:REQUEST_LIMIT]
     plan = understand(act, request)
     body = reply_text(act, cfg, plan)
-    sender = cfg["members"].get(who) or who
+    sender = cfg["members"].get(who) or (act.act if len(cfg["members"]) == 1 else who)
     st = LocalStore(act.home, act)
-    payload = dict(title=f"Reply to {sender} in the group chat"[:120], channel=cfg["channel"], body=body,
+    payload = dict(title=f"Reply to {sender} by text"[:120], channel=cfg["channel"], body=body,
                    media_url="", type="reply")
     try:
         with st._review_lock() as rows:
             row, added = st._draft(rows, "content", f"imessage-{rowid}", act.name("chief"), payload)
     except ValueError as exc:
-        _notify(cfg, f"{act.act} group chat: {sender} asked “{_clip(request)}”. "
+        _notify(cfg, f"{act.act} · {sender} asked “{_clip(request)}”. "
                      f"No reply was drafted: {exc}")
         return {"code": "", "rowid": rowid, "chat": r["chat"], "status": "refused", "reason": str(exc)}
     code = row["id"]
@@ -432,14 +436,14 @@ def _request(act, cfg, box, r, who, request) -> dict:
         if code in box.requests:
             return box.requests[code]
         if row["status"] != "pending":
-            _notify(cfg, f"{act.act} group chat: {sender} asked “{_clip(request)}”. That reply was "
+            _notify(cfg, f"{act.act} · {sender} asked “{_clip(request)}”. That reply was "
                          f"already {row['status']} as {code}. Nothing new was queued.")
             return {"code": code, "rowid": rowid, "chat": r["chat"], "status": "duplicate"}
     req = {"code": code, "rowid": rowid, "chat": r["chat"], "from": who, "name": sender,
            "request": request, "kind": plan["kind"], "link": plan.get("link"), "reply": body,
            "status": "waiting", "created": _now()}
     box.requests[code] = req
-    lines = [f"{act.act} group chat · {code}", f"{sender}: “{_clip(request)}”"]
+    lines = [f"{act.act} · {code}", f"{sender}: “{_clip(request)}”"]
     if plan["kind"] == "link":
         link = plan["link"]
         lines.append(f"Change: {link['label']} link → {link['url']}"
@@ -531,7 +535,7 @@ def _deliver(act, cfg, box, code):
     path = LocalStore(act.home, act).handoff(code)   # checks approval and the exact approved text
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if payload.get("channel") != cfg["channel"] or payload.get("type") != "reply":
-        raise ValueError("That approval isn't a group chat reply")
+        raise ValueError("That approval isn't a reply for this chat")
     if not cfg["send"]:
         req.update(status="handoff", handoff=str(path))
         box.save()
@@ -548,7 +552,7 @@ def _deliver(act, cfg, box, code):
         return req
     req.update(status="sent", sent=_now())
     box.save()
-    _notify(cfg, f"Done: {code} sent to the group" + (" and the link is updated." if req.get("link") else "."))
+    _notify(cfg, f"Done: {code} sent" + (" and the link is updated." if req.get("link") else "."))
     return req
 
 
@@ -575,12 +579,31 @@ def status(act) -> list[dict]:
         return sorted(box.requests.values(), key=lambda r: r.get("created", ""), reverse=True)
 
 
-def setup(act, *, group, allow, approve_from=(), trigger="florra", send=False, db=""):
-    """Save the group chat settings in act.json and start listening from now, never from history."""
+def _thread_with(con, handle) -> str:
+    """The one-to-one thread with one person, if there is exactly one."""
+    hits = []
+    for c in con.execute("SELECT ROWID AS id, guid FROM chat WHERE style = 45"):
+        people = {norm_handle(r[0]) for r in con.execute(
+            "SELECT h.id FROM handle h JOIN chat_handle_join j ON j.handle_id = h.ROWID WHERE j.chat_id = ?",
+            (c["id"],))}
+        if people == {handle}:
+            hits.append(c["guid"])
+    return hits[0] if len(hits) == 1 else ""
+
+
+def setup(act, *, group="", allow=(), approve_from=(), trigger="florra", send=False, db="", dm=""):
+    """Save the chat settings in act.json and start listening from now, never from history.
+
+    Use a group chat (--group), or the one-to-one thread with the artist (--dm) when the artist and
+    the manager are the only two people, since Messages has no two-person group."""
     from .exports import write_private
-    if not GROUP_ID.fullmatch(group or ""):
-        raise ValueError("Group IDs look like iMessage;+;chat123... Run `imessage groups` to find it")
     members = [norm_handle(x) for x in allow if norm_handle(x)]
+    if dm and not members:
+        members = [norm_handle(dm)]
+    if not group and not dm:
+        raise ValueError("Choose the chat: --group ID from `imessage groups`, or --dm and the artist's number")
+    if group and not GROUP_ID.fullmatch(group):
+        raise ValueError("Chat IDs look like iMessage;+;chat123... Run `imessage groups` to find it")
     if not members:
         raise ValueError("Add at least one person who can make requests with --allow")
     approvers = {norm_handle(x) for x in approve_from if norm_handle(x)}
@@ -588,12 +611,24 @@ def setup(act, *, group, allow, approve_from=(), trigger="florra", send=False, d
         raise ValueError("Sending needs --approve-from: your own number or Apple ID email")
     probe = {**DEFAULTS, "db": db}
     with closing(_connect(probe)) as con:
-        hit = con.execute("SELECT style FROM chat WHERE guid = ?", (group,)).fetchone()
+        if dm:
+            group = _thread_with(con, norm_handle(dm))
+            if not group:
+                raise ValueError("No single text thread with that number on this Mac. Text them once, then run setup again")
+        hit = con.execute("SELECT ROWID, style FROM chat WHERE guid = ?", (group,)).fetchone()
         if not hit:
-            raise ValueError("That group chat isn't on this Mac. Run `imessage groups` to find it")
-        if hit[0] != 43:
-            raise ValueError("That chat isn't a group chat")
+            raise ValueError("That chat isn't on this Mac. Run `imessage groups` to find it")
+        if hit[1] == 45:
+            people = {norm_handle(r[0]) for r in con.execute(
+                "SELECT h.id FROM handle h JOIN chat_handle_join j ON j.handle_id = h.ROWID WHERE j.chat_id = ?",
+                (hit[0],))}
+            if not people or not people <= set(members):
+                raise ValueError("A one-to-one thread must be with someone you allowed to make requests")
+        elif hit[1] != 43:
+            raise ValueError("That isn't a group chat or a text thread")
         own = _own_thread(con, approvers) if approvers else ""
+        if own and own == group:
+            raise ValueError("Your approval thread can't also be the artist's chat")
         if approvers and not own:
             raise ValueError("Text yourself once from your phone (any message), then run setup again")
         start = _latest(con)
@@ -624,6 +659,7 @@ def register(sub):
     p.add_argument("code", nargs="?", default="")
     p.add_argument("verdict", nargs="?", default="")
     p.add_argument("--group", default="", help="the group chat ID, from `imessage groups`")
+    p.add_argument("--dm", default="", help="or the artist's number, to use your one-to-one thread with them")
     p.add_argument("--allow", action="append", default=[], help="a member who can make requests (repeat)")
     p.add_argument("--approve-from", action="append", default=[], help="your own number or Apple ID email")
     p.add_argument("--trigger", default="florra")
@@ -651,7 +687,7 @@ def run(act, args):
         return 0
     if args.action == "setup":
         s = setup(act, group=args.group, allow=args.allow, approve_from=args.approve_from,
-                  trigger=args.trigger, send=args.send, db=args.db)
+                  trigger=args.trigger, send=args.send, db=args.db, dm=args.dm)
         print(f"{act.act}: listening to {s['groups'][0]} for “{s['trigger']} …” from "
               f"{', '.join(x if isinstance(x, str) else x.get('id', '') for x in s['allow'])}. "
               + ("Replies send after your yes." if s["send"] else "Sending is off: approved replies become handoff files."))
