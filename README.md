@@ -72,13 +72,14 @@ Open `acts/roster.html` in a browser and `acts/Vault` in Obsidian. The data root
 | Which campaigns are working? | Compare a measured outcome to the target, spend and deadline. Record what to repeat or stop. |
 | Where might money be missing? | Review splits, ISRCs, works, master rights and statement exceptions. Preserve adjustments and possible repeats for investigation. |
 | What did we decide? | Search calls by line, assign follow-ups, browse the weekly review and inspect journal history. |
+| Can the artist just text me? | In the [florra group chat](docs/imessage.md), they start a message with “florra”. You approve by texting yourself, then the harness updates their link and replies. |
 | What can the artist see? | Generate a separate, limited [artist update](docs/demo/harbor-lights/artist-update.html) and read it before sharing. |
 
 ## The agent team
 
 **Reid** handles decisions and meeting actions. **Nova** prepares marketing copy. **Penny** reviews the catalog. **Ava** is the local approval queue. Rename the roles in each profile.
 
-Run `python3 -m mimh -a riverside show-brief` for the chief of staff’s local ticket decision. It separates reported facts, missing inputs, conflicts and an estimate. Adding `--queue` files it for review. A decision to prepare copy leaves a second, pending draft. Only a separately approved draft can produce a local manual handoff. No sender is included.
+Run `python3 -m mimh -a riverside show-brief` for the chief of staff’s local ticket decision. It separates reported facts, missing inputs, conflicts and an estimate. Adding `--queue` files it for review. A decision to prepare copy leaves a second, pending draft. Only a separately approved draft can produce a local manual handoff. The one sender is the opt-in [florra group chat](docs/imessage.md) on a Mac. It sends only an approved reply, to one listed iMessage group, and is off until you turn it on.
 
 Other agent runs are opt-in and can transmit artist context to a model provider and incur costs. Read [the agent guide](docs/agents.md), [source setup](docs/sources.md) and [privacy boundaries](SECURITY.md) first. No background jobs are installed.
 

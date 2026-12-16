@@ -158,6 +158,8 @@ def _main(argv=None) -> int:
     royalties.register(sub)
     vault.register(sub)
     ticket_review.register(sub)
+    from . import imessage
+    imessage.register(sub)
     from . import desk
     desk.register(sub)
     br = sub.add_parser("brief", help="rank open items for one artist or the whole roster")
@@ -252,6 +254,8 @@ def _main(argv=None) -> int:
         return 1 if need_act(a.cmd) else royalties.run(act,a)
     if a.cmd in ("show-brief","handoff"):
         return 1 if need_act(a.cmd) else ticket_review.run(act,a)
+    if a.cmd == "imessage":
+        return 1 if need_act(a.cmd) else imessage.run(act,a)
     if a.cmd in management.COMMANDS:
         return 1 if need_act(a.cmd) else management.run(act, a)
     if act and a.cmd in ("run", "thread"):

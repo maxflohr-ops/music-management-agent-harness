@@ -1,0 +1,55 @@
+# The florra group chat
+
+Your artist texts a request to a group chat you share. You approve it with a text to yourself. Then the harness makes the change and replies in the group. Nothing changes and nothing sends before your yes.
+
+This runs on a Mac that is signed in to Messages with your Apple ID. It needs no model, account or network. Replies come from your own number and end with a sign-off, "— Florra" by default, so the artist can tell the harness from you.
+
+## What it does
+
+- **Reads two kinds of chat, read-only.** The group chats you list, and your own text-yourself thread. It never opens any other conversation.
+- **Answers only listed people.** A group message counts when a member you allowed sends it and it starts with the trigger word, `florra` by default. Every other message in the group is skipped.
+- **Turns each request into a draft.** The reply goes into the same approvals queue as every other draft, with the house rules, duplicate checks and exact-copy hash.
+- **Updates links.** "florra update my spotify link to https://…" stages a change to the profile's links, the buttons on the private dashboard. Only plain `https` links with a real host are accepted. Anything else, and any other request, gets a "passed this to you" reply for your review.
+- **Waits for your answer.** It texts you the request, the change and the exact reply with a code. Text back `yes CODE` or `no CODE`. You can also answer on the Mac with `imessage answer CODE yes`.
+- **Then acts once.** On yes it applies the link change and sends the approved reply to the group. If the link changed since the request, it refuses and nothing sends. A reply is never sent twice. An interrupted send waits for you to check the chat.
+
+## Set it up
+
+1. **Allow reading Messages.** Open System Settings → Privacy & Security → Full Disk Access and turn on the app that runs `mimh`, such as Terminal.
+2. **Text yourself once** from your phone, any message. This creates the thread used for approvals.
+3. **Find the group chat.** Run `python3 -m mimh -a riverside imessage groups`. It lists group chats with their names, members and last activity, never message text. Copy the ID that starts with `iMessage;+;`.
+4. **Save the settings.** Substitute your own values:
+
+```sh
+python3 -m mimh -a riverside imessage setup \
+  --group "iMessage;+;chat123456789012345678" \
+  --allow +15551234567 \
+  --approve-from +15557654321 \
+  --send
+```
+
+`--allow` is each person who can make requests (repeat it). `--approve-from` is your own number or Apple ID email. Leave out `--send` to keep sending off. Approved replies then become manual handoff files, as everywhere else in the harness.
+
+Setup starts listening from now. Earlier messages in the group are left alone.
+
+5. **Listen.** `imessage scan` runs one pass. `imessage watch` scans every 20 seconds until you stop it. The harness installs no background job. To keep it listening, run `watch` in a window you leave open, or schedule `scan` yourself. The first reply it sends makes macOS ask whether the app can control Messages. Choose OK.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `imessage groups` | Group chats on this Mac, to find the ID |
+| `imessage setup` | Save the group, members, your approval thread and the trigger |
+| `imessage scan` | One pass: new requests and your answers |
+| `imessage watch [--every 20]` | Repeat `scan` until stopped |
+| `imessage status` | Every request and where it stands |
+| `imessage answer CODE yes\|no` | Answer on the Mac instead of by text |
+| `imessage send CODE` | Retry an approved reply whose send failed |
+
+The settings live in `act.json` under `sources.imessage`. You can add a name to a member, as `{"id": "+15551234567", "name": "June"}`, and change `sign` or `trigger`.
+
+## What it does not do
+
+It does not change public pages, link-in-bio services or social profiles. The links it updates are the ones in the profile. It does not read photos, reactions or other chats, or reply to comments on social posts. It does not run a model, so a request that isn't a link change gets a holding reply for you to follow up.
+
+See [privacy guidance](../SECURITY.md) before turning on sending.
