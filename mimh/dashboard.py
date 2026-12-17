@@ -264,7 +264,7 @@ BADGES = {"done": ("b-good", "✓ done"), "closed": ("b-good", "✓ closed"), "o
           "due soon": ("b-warn", "◷ due soon"), "open": ("b-mute", "○ open"), "stale": ("b-warn", "◷ stale"),
           "error": ("b-crit", "! not read"), "fresh": ("b-good", "✓ fresh"), "booked": ("b-good", "✓ booked"),
           "to book": ("b-warn", "◷ to book"), "sound_spike": ("b-warn", "↑ TikTok spike"),
-          "shazam_spike": ("b-warn", "↑ Shazam spike"), "preorder_target": ("b-good", "✓ pressing minimum"), "youtube_green": ("b-good", "● YouTube green"), "approved": ("b-good", "✓ approved"),
+          "shazam_spike": ("b-warn", "↑ Shazam spike"), "preorder_target": ("b-good", "✓ pressing minimum"), "youtube_green": ("b-good", "● YouTube green"), "fanpage_rising": ("b-warn", "↑ fan page growing"), "approved": ("b-good", "✓ approved"),
           "pending": ("b-warn", "◷ waiting on you"), "rejected": ("b-mute", "✕ no"), "changes": ("b-warn", "✎ changes"),
           "collected": ("b-good", "✓ collected"), "invoiced": ("b-warn", "◷ invoiced"), "fronted": ("b-warn", "◷ fronted"),
           "disputed": ("b-crit", "! disputed"), "Success": ("b-good", "✓ success"), "Blocked": ("b-warn", "◷ waiting"),
@@ -461,11 +461,20 @@ def build(act, now: float | None = None) -> str:
         k = next((k for k in s.get("series", {}) if "stream" in k), None) or next(iter(s.get("series", {})), None)
         if k:
             fans_charts.append(line_chart(f"{s['series'][k]['label']} · {s['label']}", s["series"][k]["points"]))
+    scl = (snaps.get("soundcharts") or {}).get("series", {}).get("spotify_listeners")
+    if scl:
+        fans_charts.append(line_chart(f"{scl['label']} · Soundcharts", scl["points"]))
+    fp = snaps.get("fan_pages") or {}
+    fp_tiles = [tile(k["label"], k["value"], "", f"Fan pages · {k.get('as_of', '')}") for k in fp.get("kpis", {}).values()]
+    fpv = fp.get("series", {}).get("fanpage_videos")
+    if fpv:
+        fans_charts.insert(0, line_chart(f"{fpv['label']} · Chartex fan pages", fpv["points"]))
     ftabs = [table(merch_by_city(snaps) or {})]
-    for name in ("shopify", "spotify_for_artists", "apple_music_for_artists"):
+    for name in ("soundcharts", "shopify", "spotify_for_artists", "apple_music_for_artists"):
         ftabs += [table(t) for t in (snaps.get(name) or {}).get("tables", {}).values()]
-    fans = (f'<section class="tab" id="fans">{grid(fans_charts)}'
-            + (grid(ftabs) or '<div class="empty">No Shopify, Spotify for Artists or Apple Music for Artists data yet.</div>')
+    fans = (f'<section class="tab" id="fans">{grid(fp_tiles, "g4")}{grid(fans_charts)}'
+            + table((fp.get("tables") or {}).get("pages") or {}, 25)
+            + (grid(ftabs) or '<div class="empty">No Shopify, Soundcharts, Spotify for Artists or Apple Music for Artists data yet.</div>')
             + "</section>")
 
     # ---------------- outreach: what the agents drafted, and what came of it
@@ -478,7 +487,11 @@ def build(act, now: float | None = None) -> str:
     op = rows_table(f"Posts and ads ({len(posts)})", ["Status", "Channel", "Title", "From"],
                     [[badge(r["status"]), E(r["channel"]), E(r["title"]), E(r.get("agent") or "–")] for r in posts],
                     "Nothing queued yet.")
-    outreach = f'<section class="tab" id="outreach">{grid([od, op])}</section>'
+    bounties = [r for r in allq if r["kind"] == "bounty"][-25:][::-1]
+    ob = rows_table(f"Bounty listings ({len(bounties)})", ["Status", "Song", "Terms"],
+                    [[badge(r["status"]), E(r.get("song", "")), E(r.get("terms", ""))] for r in bounties],
+                    "No bounty listings drafted yet.")
+    outreach = f'<section class="tab" id="outreach">{grid([od, op, ob])}</section>'
 
     # ---------------- money & people
     mrows = view["invoices"]

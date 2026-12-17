@@ -7,7 +7,8 @@ Run it nightly (cron / scheduled task). It:
   3. Asks the model to rewrite MEMORY.md (short, deduped, every line cites
      the runs it came from) and to propose skills for procedures that worked.
   4. Gates the output: skills backed by a VERIFIED run go live in skills/;
-     everything else waits in skills/_proposed/ for a human yes.
+     everything else waits in skills/_proposed/ for a human yes. A skill named
+     like a built-in playbook (mimh/skills/) always waits there too.
 The old MEMORY.md is kept in memory_history/, so a bad dream is one copy away
 from undone.
 """
@@ -109,6 +110,8 @@ def dream(home: Path, brain: Brain | None = None, *, dry_run: bool = False, stor
     out = _parse_json(text)
 
     verified = {d["run"] for d in digests if d["status"] == "verified"}
+    from .context import builtin_names
+    builtins = builtin_names()   # a learned skill never goes live under a built-in playbook's name
     live, proposed = [], []
     lines = [l for l in out.get("memory", []) if isinstance(l, str)][:40]
     if not dry_run:
@@ -121,7 +124,7 @@ def dream(home: Path, brain: Brain | None = None, *, dry_run: bool = False, stor
         name = re.sub(r"[^a-z0-9-]", "-", str(s.get("name", "")).lower()).strip("-")[:60]
         if not name or not s.get("body"):
             continue
-        backed = bool(set(s.get("evidence", [])) & verified)
+        backed = bool(set(s.get("evidence", [])) & verified) and name not in builtins
         dest = home / "skills" / ("" if backed else "_proposed") / name
         (live if backed else proposed).append(name)
         if not dry_run:

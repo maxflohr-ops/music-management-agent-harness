@@ -38,8 +38,21 @@ GUARANTEE = re.compile(r"\b(guarantee[ds]?|100% (?:safe|natural|effective)|cures
                        r"(sure|certain) to (chart|go viral|blow up))\b", re.I)
 DEAL_TERMS = re.compile(r"\b\d{1,3}(\.\d+)?\s?%|\$\s?\d|\b\d+\s+points?\b|\b(advance|recoup(ment)?|"
                         r"royalty rate|split sheet terms|backend)\s+(of|at|is)\s", re.I)
+# Money in any currency, for outreach: a symbol or code beside a number, money words, percent.
+_CODES = r"usd|cad|gbp|eur|aud|nzd|jpy|mxn|chf|sek|nok|dkk|brl|inr"
+_AMOUNT = (r"(?:\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|"
+           r"fifty|sixty|seventy|eighty|ninety|hundred|thousand|grand))")   # not "million": "Million Dollar Baby"
+MONEY_WORDS = re.compile(
+    rf"[$£€¥₹₩₽₺₦₱₪₫]\s?\d|\d\s?[$£€¥₹₩₽₺₦₱₪₫]|\b(?:{_CODES})\s?\d|\d\s?(?:k|m)?\s?(?:{_CODES})\b"
+    rf"|{_AMOUNT}\s?(?:k|m)?\s?(?:dollars?|bucks|euros?|quid|pounds?|pesos?|yen|rupees?|reais|per\s?cent|percent)\b",
+    re.I)
+AI_WORDING = re.compile(
+    r"\bclaude\b|\bchat\s?gpt\b|\bas an a\.?i\.?(?!\w)|\b(?:large )?language models?\b|\bllms?\b"
+    r"|\ba\.?i\.?[\s-]+(?:generated|written|powered)\b"
+    r"|\ba\.?i\.?[\s-]+(?:\w+[\s-]+){0,3}?(?:assistant|agent|model|bot|auditor|chief of staff)s?\b", re.I)
 TOUR_WORDS = re.compile(r"\b(tour|tickets?|on sale|pre-?sale|headlin(e|ing)|show dates?)\b", re.I)
 DISCLOSED = re.compile(r"#ad\b|#sponsored\b|paid partnership", re.I)
+SPARK_CODE = re.compile(r"\bspark[\s-]*ads?\b|\bspark[\s-]*(auth(ori[sz]ation)?[\s-]*)?codes?\b", re.I)
 
 
 def acts_dir() -> Path:
@@ -63,7 +76,7 @@ class Act:
     focus: list = field(default_factory=list)         # this quarter, in order
     agents: dict = field(default_factory=lambda: dict(DEFAULT_AGENTS))
     rules: dict = field(default_factory=dict)
-    sources: dict = field(default_factory=dict)       # chartex, spotify_for_artists, apple_music_for_artists, shopify
+    sources: dict = field(default_factory=dict)       # chartex, artist CSVs, shopify, youtube, soundcharts, fan_pages
     budget: dict = field(default_factory=lambda: {"per_run": 2.0, "per_month": 60.0})
     daily: bool = True
     talent: str = "artist"
@@ -140,8 +153,12 @@ class Act:
             out.append("BLOCK: paying for playlist placement or airplay (pay-for-play)")
         if GUARANTEE.search(text):
             out.append("BLOCK: a guarantee claim; nobody can promise streams, placement or results")
-        if kind == "email" and not r.get("allow_deal_terms") and DEAL_TERMS.search(text):
+        if kind == "email" and not r.get("allow_deal_terms") and (DEAL_TERMS.search(text) or MONEY_WORDS.search(text)):
             out.append("BLOCK: deal terms or money figures in outreach; the decider names terms, never an agent")
+        if kind == "email" and SPARK_CODE.search(text):
+            out.append("BLOCK: no Spark Ads or Spark Ads codes in outreach")
+        if kind in ("email", "reply") and AI_WORDING.search(text):
+            out.append("BLOCK: AI wording in what an artist or creator reads; drafts go out in the decider's name")
         if r.get("no_tour_copy") and TOUR_WORDS.search(text):
             out.append(f"BLOCK: no tour or ticket copy for {self.act} right now ({r.get('no_tour_copy')})")
         if kind == "ad" and not DISCLOSED.search(text):
@@ -192,7 +209,8 @@ class Act:
         if role not in ROLES:
             raise ValueError(f"unknown role {role!r}; have {ROLES}")
         n = self.name(role)
-        sign = f'Sign anything under your name "{n}, {self.act}\'s {self.title(role)}".'
+        sign = (f'Sign anything under your name "{n}, {self.act}\'s {self.title(role)}", except an email draft '
+                f"or reply: it goes out in {self.decider}'s name after their yes, with no AI wording.")
         focus = "\n".join(f"- {f}" for f in self.focus) or "- (none set: ask_owner before starting anything big)"
         if role == "marketing":
             lo, hi = ((self.rules or {}).get("hashtags") or [0, 5])[:2]
@@ -210,8 +228,10 @@ This quarter's focus:
   House rules run on it; a BLOCK never reaches them. Ten items already waiting
   means add nothing and rank what is there instead.
 - propose_hook: a hook idea, shown in the report.
-- draft_email: creator, curator or press outreach for a person to send. Take
+- draft_email: curator or press outreach for a person to send. Take
   the address from a page you read, never a guess. Never name a fee.
+- add_creator_target: a UGC creator already posting in the song's lane. Code
+  writes their email in {self.decider}'s format; you never name a rate.
 The bar: the first line carries it; specific beats clever; works with sound off;
 one ask per piece; {lo} to {hi} hashtags; you'd bet on it, or you say which part you doubt.
 {sign}
@@ -276,6 +296,8 @@ TEMPLATE = {
         "apple_music_for_artists": {"csv_dir": "imports/apple"},
         "shopify": {"shop": "", "api_version": "2026-01", "days": 30, "preorder": {"match": "", "pressing_min": 0}},
         "youtube": {"videos": [], "green_per_hour": 100},
+        "soundcharts": {"artist_uuid": "", "platforms": ["spotify", "tiktok", "instagram", "youtube"], "days": 28},
+        "fan_pages": {"active_days": 30},
         "calls": {"match": [], "folder": ""},
     },
     "budget": {"per_run": 2.0, "per_month": 60.0},
@@ -300,6 +322,8 @@ Review these fields in act.json with the decision maker before enabling imports 
    domain, and what's on pre-order with its pressing minimum. (sources)
    Drop Spotify for Artists and Apple Music for Artists CSV downloads into work/imports/.
    YouTube target songs: video links or ids (sources.youtube.videos); green at 100 views an hour.
+   Soundcharts artist UUID (sources.soundcharts.artist_uuid). Chartex's Fan Pages CSV into fan-pages/
+   beside act.json; flag any page run by someone under 18 with `fanpages under18 @handle`.
    Call transcripts: the notetaker's folder (sources.calls.folder) or a shared one split by
    sources.calls.match words (the act's name, the artist's, the team's).
 10. Review estimated AI spending limits between turns (budget.per_month and budget.per_run). Check the provider limits too.
@@ -309,7 +333,7 @@ Review these fields in act.json with the decision maker before enabling imports 
 
 def _check_root(root: Path) -> None:
     for p in (root, root / "act.json", root / "work", root / "work/.mimh", root / "work/transcripts",
-              root / "work/imports", root / "work/.mimh/store", root / "work/.mimh/metrics"):
+              root / "work/imports", root / "work/.mimh/store", root / "work/.mimh/metrics", root / "fan-pages"):
         if p.is_symlink():
             raise ValueError(f"linked act path is not allowed: {p.name}")
 

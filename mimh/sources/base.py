@@ -22,6 +22,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from ..net import urlopen
+
 
 def snapshot(source: str, label: str) -> dict:
     return {"source": source, "label": label, "pulled_at": time.time(), "ok": True, "error": None,
@@ -44,18 +46,12 @@ def num(v) -> float | None:
         return None
 
 
-class _FixedOrigin(urllib.request.HTTPRedirectHandler):
-    """Provider requests never follow redirects carrying private headers or query keys."""
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
 def http_json(method: str, url: str, headers: dict, body: dict | None = None, timeout: int = 30) -> dict:
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method,
                                  headers={**headers, **({"Content-Type": "application/json"} if data else {})})
     try:
-        with urllib.request.build_opener(_FixedOrigin()).open(req, timeout=timeout) as r:
+        with urlopen(req, timeout=timeout) as r:   # never follows a redirect with the key
             return json.loads(r.read().decode() or "{}")
     except urllib.error.HTTPError as e:
         e.close()

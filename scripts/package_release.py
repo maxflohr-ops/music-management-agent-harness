@@ -23,7 +23,7 @@ from scripts.build_demo import publishable_preview  # noqa: E402
 PROJECT = "music-industry-management-harness"
 VAULT = "Florra-Manager-Vault"
 PRIVATE = {".env", ".mimh", ".git", ".venv", ".vault-id", "act.json", "acts", "demo-acts",
-           ".local", "post-reports.json", "Releases", "Website Preview", "Claude Handoff",
+           ".local", "post-reports.json", "fan-pages", "Releases", "Website Preview", "Claude Handoff",
            "private-roster", "royalty-reviews", "handoffs", ".DS_Store", "__pycache__"}
 
 

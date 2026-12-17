@@ -7,7 +7,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import artist_csv, chartex, shopify, youtube
+from . import artist_csv, chartex, fan_pages, shopify, soundcharts, youtube
 from .base import save
 
 SOURCES = {
@@ -16,6 +16,8 @@ SOURCES = {
     "apple_music_for_artists": ("Apple Music for Artists", artist_csv.pull_apple),
     "shopify": ("Shopify", shopify.pull),
     "youtube": ("YouTube", youtube.pull),
+    "soundcharts": ("Soundcharts", soundcharts.pull),
+    "fan_pages": ("Fan pages", fan_pages.pull),
 }
 STALE_DAYS = 7
 

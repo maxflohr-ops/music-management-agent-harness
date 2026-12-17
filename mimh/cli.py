@@ -1,4 +1,4 @@
-"""mimh: the Music Industry Management Harness command line."""
+"""mimh: the Music Management Agent Harness command line."""
 from __future__ import annotations
 
 import argparse
@@ -36,7 +36,7 @@ def main(argv=None) -> int:
 
 
 def _main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="mimh", description="Music Industry Management Harness: agents that prove their work.")
+    ap = argparse.ArgumentParser(prog="mimh", description="Music Management Agent Harness: agents that prove their work.")
     ap.add_argument("-w", "--workspace", default=".", help="plain workspace for a run with no act")
     ap.add_argument("-a", "--act", help="the act (acts/<slug>): its rules, agents, data and records")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -88,7 +88,8 @@ def _main(argv=None) -> int:
     aw.add_argument("--by", default="")
     aw.add_argument("--resume",action="store_true",help="resume an applicable paused cloud run now (may incur model charges)")
 
-    pl = sub.add_parser("pull", help="pull Chartex / Shopify and import Spotify for Artists / Apple Music for Artists CSVs")
+    pl = sub.add_parser("pull", help="pull the configured sources: Chartex, Soundcharts, Shopify, YouTube, and the "
+                                     "Spotify for Artists, Apple Music for Artists and fan page CSVs")
     pl.add_argument("--only", nargs="+")
     pl.add_argument("--no-calls",action="store_true",help="skip meeting import for this pull")
     pl.add_argument("--react", action="store_true", help="on a new sound spike, start a marketing run to draft today's post")
@@ -151,6 +152,16 @@ def _main(argv=None) -> int:
     mo.add_argument("--evidence", default="")
     for field in ("due", "reference", "rate", "excluded", "deal"):
         mo.add_argument("--" + field, default="")
+    fp = sub.add_parser("fanpages", help="fan page tracker: list, add <@handle> --platform P [--email E --source S], "
+                                         "or under18 <@handle>")
+    fp.add_argument("action", nargs="?", choices=["list", "add", "under18"], default="list")
+    fp.add_argument("handle", nargs="?")
+    fp.add_argument("--platform", default="", help="TikTok or Instagram")
+    fp.add_argument("--email", default="")
+    fp.add_argument("--source", default="", help="where you read the email, like a bio link")
+    fp.add_argument("--country", default="")
+    fp.add_argument("--followers", default="")
+    fp.add_argument("--median-views", dest="median_views", default="")
     management.register(sub)
     for module in workflows.COMMANDS.values():
         module.register(sub)
@@ -158,8 +169,25 @@ def _main(argv=None) -> int:
     royalties.register(sub)
     vault.register(sub)
     ticket_review.register(sub)
+    from . import imessage, accounting
+    imessage.register(sub)
+    from . import sendblue, android
+    sendblue.register(sub)
+    android.register(sub)
+    accounting.register(sub)
     from . import desk
     desk.register(sub)
+    from . import routing
+    routing.register(sub)
+    from . import bounty, outreach, send
+    outreach.register(sub)
+    bounty.register(sub)
+    send.register(sub)
+    sk = sub.add_parser("skills", help="the desks' playbooks: list [--as role] | show <name> [file] | check")
+    sk.add_argument("action", nargs="?", choices=["list", "show", "check"], default="list")
+    sk.add_argument("name", nargs="?")
+    sk.add_argument("file", nargs="?")
+    sk.add_argument("--as", dest="as_role", choices=list(ROLES))
     br = sub.add_parser("brief", help="rank open items for one artist or the whole roster")
     br.add_argument("--days", type=int, help="dated work within N days, plus all urgent items")
     br.add_argument("--owner", default="")
@@ -175,6 +203,12 @@ def _main(argv=None) -> int:
         return 0
     if a.cmd in {"vault","note"}:
         return vault.run(a)
+    if a.cmd == "models":
+        act_models = {}
+        if a.act:
+            x = Act.load(a.act)
+            act_models = json.loads((x.root / "act.json").read_text()).get("models") or {}
+        return routing.run(a, act_models)
     if a.cmd == "refresh":
         from .refresh import run as refresh_roster
         return refresh_roster(a,main)
@@ -219,6 +253,8 @@ def _main(argv=None) -> int:
         return 0
     if a.cmd == "desk":
         return desk.run(a)
+    if a.cmd == "accounting":
+        return accounting.run(a)
     if a.cmd in ("ledger","calendar","artist-update"):
         return exports.run(a)
     if a.cmd == "brief":
@@ -228,6 +264,8 @@ def _main(argv=None) -> int:
         rows = queue([Act.load(a.act)] if a.act else Act.all(), days=a.days, area=a.area, owner=a.owner)
         print(management.render(rows) if a.json else ("\n\n".join(map(describe, rows)) or "No matching items."))
         return 0
+    if a.cmd == "skills":
+        return _skills(a, set(sub.choices), Act.load(a.act) if a.act else None)
     if a.cmd == "dashboard" and not a.act:
         from .dashboard import roster, write
         acts = Act.all()
@@ -252,8 +290,20 @@ def _main(argv=None) -> int:
         return 1 if need_act(a.cmd) else royalties.run(act,a)
     if a.cmd in ("show-brief","handoff"):
         return 1 if need_act(a.cmd) else ticket_review.run(act,a)
+    if a.cmd in ("imessage", "line"):
+        return 1 if need_act(a.cmd) else imessage.run(act,a)
+    if a.cmd == "sendblue":
+        if a.action == "login":
+            return sendblue.run(None, a)
+        return 1 if need_act(a.cmd) else sendblue.run(act,a)
+    if a.cmd == "android":
+        if a.action == "login" or (a.action == "check" and not a.code):
+            return android.run(act, a)   # the phone itself, not an act
+        return 1 if need_act(a.cmd) else android.run(act,a)
     if a.cmd in management.COMMANDS:
         return 1 if need_act(a.cmd) else management.run(act, a)
+    if a.cmd in ("ugc", "bounty", "send"):
+        return 1 if need_act(a.cmd) else {"ugc": outreach, "bounty": bounty, "send": send}[a.cmd].run(act, a)
     if act and a.cmd in ("run", "thread"):
         from .report import month_spend
         cap = float(act.budget.get("per_month", 0) or 0)
@@ -323,7 +373,10 @@ def _main(argv=None) -> int:
             print("Decision recorded locally. Nothing sent or scheduled.")
             return 0
         if hit["kind"] != "decision":
-            if hit["status"] == "approved":
+            if hit["status"] == "approved" and hit["kind"] in ("email_draft", "bounty"):
+                print(f"approved. `mimh -a {act.slug} send {a.item}` sends it when that channel is on, or "
+                      "writes it out for a person. No agent does.")
+            elif hit["status"] == "approved":
                 print("approved. A person posts or sends it now; no agent does.")
             return 0
         if not a.resume:
@@ -374,11 +427,14 @@ def _main(argv=None) -> int:
         return 0
     elif a.cmd == "report":
         from .report import month_spend, write_report
-        path, line = write_report(home, a.days, title=act.act if act else "Music Industry Management Harness")
+        path, line = write_report(home, a.days, title=act.act if act else "Music Management Agent Harness")
         if act:
             line += f"; month to date ${month_spend(home):.2f} of ${float(act.budget.get('per_month', 0)):.2f} cap"
         print(line); print(f"report: {path}"); return 0
     elif a.cmd == "promote":
+        from .context import builtin_names
+        if a.name in builtin_names():
+            print(f"{a.name} is a built-in skill's name. Rename the proposed skill first"); return 1
         src = home / "skills" / "_proposed" / a.name
         if not src.exists():
             print(f"no proposed skill {a.name}"); return 1
@@ -549,6 +605,32 @@ def _main(argv=None) -> int:
             print(f"{p_['flag']:<8} {p_['person'][:24]:<24} {p_.get('org', '')[:20]:<20} "
                   f"{(str(p_['days_since']) + 'd ago') if p_['days_since'] is not None else 'never':<9} every {p_.get('cadence_days')}d")
         return 0
+    elif a.cmd == "fanpages":
+        if need_act("fanpages"):
+            return 1
+        from .sources import fan_pages
+        if a.action != "list" and not a.handle:
+            raise ValueError("Name the page, like @harborlights.daily")
+        if a.action == "add":
+            fan_pages.add_page(act, a.handle, a.platform, a.email, a.source, a.country, a.followers, a.median_views)
+        elif a.action == "under18":
+            left = fan_pages.flag_under18(act, a.handle)
+            print(f"{fan_pages.handle_key(a.handle)} is out of every list and its contact details were deleted, "
+                  f"in pages.json and the exports in {fan_pages.FOLDER}/. Outreach refuses the handle and its address. "
+                  f"Rebuild older copies: mimh -a {act.slug} dashboard, then mimh desk.")
+            for name in left:
+                print(f"Couldn't read {fan_pages.FOLDER}/{name}, so any address in it is still there. Delete it by hand.")
+        data = fan_pages.read(act)
+        for p_ in data["pages"]:
+            mv = f"{int(p_['median_views']):,}" if p_.get("median_views") is not None else "–"
+            status = {True: "active", False: "inactive", None: "unknown"}[p_["active"]]
+            print(f"{p_['handle'][:28]:<28} {(p_.get('platform') or '–')[:10]:<10} median {mv:>9}  {status:<8} "
+                  f"last post {p_.get('last_post') or '–':<10}  {'email' if p_.get('email') else '–'}")
+        if data["excluded"]:
+            print(f"{data['excluded']} flagged under 18, left out")
+        if not data["pages"]:
+            print(f"No fan pages yet. Put Chartex's Fan Pages CSV in {fan_pages.folder(act)}")
+        return 0
     elif a.cmd == "money":
         if need_act("money"):
             return 1
@@ -573,6 +655,37 @@ def _main(argv=None) -> int:
 
     print(out if out else "[no verified result: check `mimh runs` and the log]")
     return 0 if out else 1
+
+
+def _skills(a, commands, act) -> int:
+    """List, show or check the skills. Learned skills come from the act's (or the workspace's) .mimh folder."""
+    from .context import Context, check
+    from .loop import role_tool_names
+    ws = act.work if act else Path(a.workspace).resolve()
+    ctx = Context(ws, ws / ".mimh", role=a.as_role)
+    if a.action == "check":
+        tools = role_tool_names()
+        every = set().union(*tools.values())
+        problems = [p for s_ in ctx.all_skills().values() for p in check(s_, tools, every, commands)]
+        for pr in problems:
+            print(pr)
+        for r in ROLES:
+            idx = Context(ws, ws / ".mimh", role=r).index()
+            print(f"{r}: {len(idx.splitlines())} skills in the index, {len(idx):,} characters per call")
+        print("all skills pass" if not problems else f"{len(problems)} problem(s)")
+        return 0 if not problems else 2
+    if a.action == "show":
+        if not a.name:
+            print("show needs a skill name: mimh skills show <name> [file]"); return 1
+        s_ = ctx.all_skills().get(a.name)
+        if not s_:
+            print(f"no skill {a.name!r}"); return 1
+        ctx.role = (s_["roles"] or (None,))[0]
+        print(ctx.load_skill(a.name, a.file)); return 0
+    shown = ctx.skills() if a.as_role else ctx.all_skills()
+    for n, s_ in shown.items():
+        print(f"{n:<24} {s_['source']:<9} {', '.join(s_['roles']) or 'everyone':<20} {s_['description']}")
+    return 0
 
 
 if __name__ == "__main__":

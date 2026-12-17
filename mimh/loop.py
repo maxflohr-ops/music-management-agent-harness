@@ -33,6 +33,16 @@ BROWSE_TOOL = {"name": "browse",
                    "url": {"type": "string"}, "search_text": {"type": "string"},
                    "search_selector": {"type": "string", "description": "CSS selector of the search box, if not obvious"},
                    "click_text": {"type": "string"}, "wait_ms": {"type": "integer"}}, "required": ["url"]}}
+CREATOR_FIELDS = ("handle", "lane", "platform", "median_views", "followers", "email", "source", "under18", "note")
+CREATOR_TOOL = {"name": "add_creator_target",
+                "description": "Add one UGC creator target for the creator outreach desk. Records only: nobody is "
+                               "contacted. An email only where you read it, with that page in 'source'. Anyone who "
+                               "looks under 18: under18 true. Never a rate or a fee.",
+                "input_schema": {"type": "object", "properties": {
+                    "handle": {"type": "string"}, "lane": {"type": "string", "description": "what they post, in their words"},
+                    "platform": {"type": "string"}, "median_views": {"type": "string"}, "followers": {"type": "string"},
+                    "email": {"type": "string"}, "source": {"type": "string"}, "under18": {"type": "boolean"},
+                    "note": {"type": "string"}}, "required": ["handle", "lane"]}}
 TODO_SCHEMA = {"type": "object", "properties": {
     "title": {"type": "string"}, "note": {"type": "string"}, "source": {"type": "string"}}, "required": ["title", "note"]}
 
@@ -63,10 +73,13 @@ def act_tools(a: Act, role: str | None) -> list[dict]:
                "description": "Read the latest pulled data with its source and pull time: chartex (TikTok sounds and "
                               "creates, Spotify followers and monthly listeners), spotify_for_artists and "
                               "apple_music_for_artists (CSV imports: streams, listeners, top cities), shopify (merch "
-                              "revenue, products, ship-to cities), or all (KPIs, spike alerts, merch by city).",
+                              "revenue, products, ship-to cities), youtube (views per hour), soundcharts (followers "
+                              "per platform, Spotify monthly listeners), fan_pages (fan-run pages by median views, "
+                              "fan-page videos per day), or all (KPIs, spike alerts, merch by city).",
                "input_schema": {"type": "object", "properties": {
                    "source": {"type": "string", "enum": ["all", "chartex", "spotify_for_artists",
-                                                          "apple_music_for_artists", "shopify", "youtube"]},
+                                                          "apple_music_for_artists", "shopify", "youtube",
+                                                          "soundcharts", "fan_pages"]},
                    "limit": {"type": "integer"}}, "required": ["source"]}}
     draft = {"name": "draft_email",
              "description": f"Queue an email draft for {a.decider} to approve. Never sent by an agent. 'to' must be "
@@ -96,7 +109,8 @@ def act_tools(a: Act, role: str | None) -> list[dict]:
                 {"name": "propose_hook", "description": "Propose a hook idea (shown in the run report).",
                  "input_schema": {"type": "object", "properties": {
                      "hook": {"type": "string"}, "for": {"type": "string"}, "why": {"type": "string"}},
-                     "required": ["hook", "for", "why"]}}]
+                     "required": ["hook", "for", "why"]}},
+                CREATOR_TOOL]
     if role == "royalty":
         return [read, metrics, todo, calls]
     thread = {"name": "add_thread_item",
@@ -138,8 +152,12 @@ TOOLS = [
          "required": ["path", "old", "new"]}},
     {"name": "list_dir", "description": "List a directory.",
      "input_schema": {"type": "object", "properties": {"path": {"type": "string"}}}},
-    {"name": "load_skill", "description": "Load the full instructions of a skill from the index.",
-     "input_schema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
+    {"name": "load_skill", "description": "Load a skill from the index: its full instructions, or one of its files "
+                                          "when the instructions point at it.",
+     "input_schema": {"type": "object", "properties": {
+         "name": {"type": "string"},
+         "file": {"type": "string", "description": "a file the skill lists, e.g. references/lead-times.md"}},
+         "required": ["name"]}},
     {"name": "remember", "description": "Save one short lesson for future runs.",
      "input_schema": {"type": "object", "properties": {"lesson": {"type": "string"}}, "required": ["lesson"]}},
     {"name": "done", "description": "Finish. Triggers verification; rejected if verification fails.",
@@ -149,6 +167,13 @@ TOOLS = [
                                                          "every part was checked). Goes on the run ledger."}},
          "required": ["summary", "not_checked"]}},
 ]
+
+
+def role_tool_names() -> dict:
+    """Every tool name each role's agent can get, web tools included (for `mimh skills check`)."""
+    sample = Act(slug="skills-check", act="Act", decider="the decider")
+    base = {t["name"] for t in WEB_TOOLS + [BROWSE_TOOL] + TOOLS if t["name"] != "bash"} | {"ask_owner"}
+    return {r: base | {t["name"] for t in act_tools(sample, r)} for r in ROLES}
 
 
 class Agent:
@@ -162,7 +187,7 @@ class Agent:
         if act and self.ws != act.work.resolve():
             raise ValueError("agent workspace must belong to its act")
         self.log = EventLog(self.home / "runs", run_id)
-        self.ctx = Context(self.ws, self.home)
+        self.ctx = Context(self.ws, self.home, role=persona if act else None)
         # Hands start booting NOW, in parallel with the first model call.
         self.hands = Hands(self.ws, setup_cmd=setup_cmd, allow_network=allow_network).warm()
         self.brain = brain or Brain(model=model or "claude-opus-5-5", log=self.log)
@@ -429,8 +454,23 @@ class Agent:
                 problems = self.store.act.lint(args["hook"])
                 self.log.append("hook", hook={**args, "lint": problems})
                 out = "added to the report" + (f". Lint: {'; '.join(problems)}" if problems else "")
+            elif name == "add_creator_target" and self.client:
+                from .outreach import add_creator
+                if set(args) - set(CREATOR_FIELDS) or any(not isinstance(v, (str, bool)) for v in args.values()):
+                    raise ValueError("Only the creator's handle, lane, platform, views, followers, email, source, "
+                                     "under18 flag and a note are accepted.")
+                row = add_creator(self.client, args["handle"], lane=args.get("lane", ""),
+                                  platform=args.get("platform") or "TikTok", median_views=args.get("median_views"),
+                                  followers=args.get("followers"), email=args.get("email", ""),
+                                  source=args.get("source", ""), under18=args.get("under18") is True,
+                                  added_by=self.client.name(self.persona or "marketing"), note=args.get("note", ""))
+                self.log.append("record_write", record=f"Creator target · {row['handle']}"
+                                + (" · UNDER-18 FLAG" if row.get("under18") else ""))
+                out = (f"added {row['handle']} ({row['contact']}). Nobody was contacted."
+                       + (" UNDER-18 FLAG: no email will be drafted." if row.get("under18") else ""))
             elif name == "load_skill":
-                out = self.ctx.load_skill(args["name"])
+                out = self.ctx.load_skill(args["name"], args.get("file"))
+                self.log.append("skill_load", skill=args["name"], file=args.get("file"))
             elif name == "remember":
                 with open(self.home / "notes.jsonl", "a") as f:
                     f.write(json.dumps({"run": self.log.run_id, "lesson": args["lesson"],
@@ -494,6 +534,7 @@ class Agent:
                 raise SandboxError("write text reports in drafts/ or reports/ only")
 
     def _set_tools(self) -> None:
+        self.ctx.role = self.persona if self.client else None
         if self.client:
             safe_tools = [t for t in TOOLS if t["name"] != "bash"]
             self.tools = ((WEB_TOOLS + [BROWSE_TOOL]) if self.web else []) + safe_tools + \

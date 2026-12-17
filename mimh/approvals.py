@@ -20,7 +20,9 @@ LETTERS = "abcd"
 YES = {"y","yes","approve","approved","ok"}
 NO = {"n","no","reject","rejected","kill"}
 DRAFT_FIELDS = {"content":("title","channel","type","body","media_url"),
-                "email_draft":("to","subject","body")}
+                "email_draft":("to","subject","body"),
+                "bounty":("title","body","listing")}
+TERMS_LIMIT = 200
 
 
 def _now():
@@ -33,16 +35,44 @@ def _slugged(act,row):
 
 
 def _signature(act,row):
-    return fingerprint([_slugged(act,row),row.get("review_key"),row.get("source")])
+    parts=[_slugged(act,row),row.get("review_key"),row.get("source")]
+    if row.get("manager_terms"):
+        parts.append(row["manager_terms"])   # the manager's own money words, bound to this exact copy
+    return fingerprint(parts)
 
 
 def _identity(row):
-    """Retries with another run ID, title, spacing or provenance do not create another draft."""
+    """Retries with another run ID, title, spacing or provenance do not create another draft.
+
+    A chat reply carries `ref`, the message it answers. Two requests that get the same reply text
+    ("Got it. I passed this to Dana.") stay two drafts; the same message read twice stays one."""
+    if row["kind"]=="bounty":
+        return fingerprint(["bounty",row.get("listing")])
     keys=("channel","type","body","media_url") if row["kind"]=="content" else ("to","subject","body")
-    return fingerprint([row["kind"],*[" ".join(str(row.get(k,"")).split()).casefold() for k in keys]])
+    parts=[row["kind"],*[" ".join(str(row.get(k,"")).split()).casefold() for k in keys]]
+    if row.get("ref"):
+        parts.append(row["ref"])
+    return fingerprint(parts)
+
+
+def _manager_terms(act,row,problems,kind):
+    """Money words the manager set themselves (a campaign budget) pass the outreach rule. Nothing else does."""
+    terms=row.get("manager_terms")
+    if not terms or not any("deal terms" in x for x in problems):
+        return problems
+    if (row["kind"]!="email_draft" or not isinstance(terms,str) or len(terms)>TERMS_LIMIT or
+            re.search(r"[\r\n\x00]",terms) or terms not in row["body"]):
+        raise ValueError("The manager's budget line doesn't match this draft")
+    rest=act.lint(row["subject"]+"\n"+row["body"].replace(terms,""),kind=kind)
+    if any("deal terms" in x for x in rest):
+        return problems
+    return [x for x in problems if "deal terms" not in x]
 
 
 def _problems(act,row):
+    if row["kind"]=="bounty":
+        from .bounty import check_listing
+        return check_listing(act,row)
     if row["kind"]=="email_draft":
         if not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}",row["to"],re.I):
             raise ValueError("Use one address from a verified page or thread")
@@ -50,6 +80,9 @@ def _problems(act,row):
             raise ValueError("Give the source of the address")
         if act.no_contact(row["to"]):
             raise ValueError("Address on the do-not-contact list")
+        from .outreach import is_under18
+        if is_under18(act,row.get("creator") or "",row["to"]):
+            raise ValueError("Flagged under 18. No email goes to this creator or address")
         kind,subject="email",row["subject"]
     else:
         if act.channels and row["channel"] not in act.channels:
@@ -63,9 +96,10 @@ def _problems(act,row):
             kind="email"
     if not subject.strip() or not row["body"].strip() or re.search(r"[\r\n\x00]",subject):
         raise ValueError("Provide a single-line title or subject and a nonempty body")
-    problems=act.lint(subject+"\n"+row["body"],kind=kind)
+    problems=_manager_terms(act,row,act.lint(subject+"\n"+row["body"],kind=kind),kind)
     if any(x.startswith("BLOCK") for x in problems):
-        reason=next((name for name in ("deal terms","fake signal","paying for playlist","guarantee","tour or ticket")
+        reason=next((name for name in ("deal terms","fake signal","paying for playlist","guarantee","tour or ticket",
+                                       "Spark Ads","AI wording")
                      if any(name in x for x in problems)), "artist policy")
         raise ValueError(f"Blocked by the house rules ({reason}). Review the proposed text.")
     return problems
@@ -171,6 +205,23 @@ class ApprovalQueue:
     def draft_email(self,*,run_id,persona,to,subject,body,source):
         return self._submit("email_draft",run_id,persona,dict(to=to.strip(),subject=subject,body=body,source=source))
 
+    def draft_creator_email(self,*,run_id,to,subject,body,source,creator,campaign,terms=""):
+        """A creator email written by code at the manager's command. Only this path carries their budget words."""
+        payload=dict(to=to.strip(),subject=subject,body=body,source=source,creator=creator,campaign=campaign,
+                     channel="ugc")
+        if terms:
+            payload["manager_terms"]=terms
+        return self._submit("email_draft",run_id,"marketing",payload)
+
+    def queue_bounty(self,*,run_id,song,title,body,listing,terms):
+        """One listing for the manager's yes. One pending bounty per song."""
+        with self._review_lock() as rows:
+            if any(r["kind"]=="bounty" and r.get("song")==song and r["status"]=="pending" for r in rows):
+                raise ValueError(f"A bounty for {song} is already waiting on {self.act.decider}")
+            row,added=self._draft(rows,"bounty",run_id,self.act.name("marketing"),
+                                  dict(song=song,title=title,body=body,listing=listing,terms=terms))
+        return row,added
+
     def file_review(self,card):
         """One active card per artist. Any materially changed inputs require new review."""
         with self._review_lock() as rows:
@@ -245,7 +296,7 @@ class ApprovalQueue:
     def handoff(self,item_id):
         """Write a local copy of approved content for a person. No transport exists here."""
         from .exports import write_private
-        if not re.fullmatch(r"[ce][a-f0-9]{5,16}",item_id):
+        if not re.fullmatch(r"[ceb][a-f0-9]{5,16}",item_id):
             raise ValueError("Choose a draft code, not a decision")
         with self._review_lock() as rows:
             row=next((r for r in rows if r["id"]==item_id),None)

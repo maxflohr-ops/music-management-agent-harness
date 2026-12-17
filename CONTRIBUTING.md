@@ -22,7 +22,7 @@ With the environment activated, `npm run verify` runs the same Python suite. Nod
 | Artist configuration and sources | `mimh/act.py`, `mimh/calls.py`, `mimh/threads.py`, `mimh/sources/` |
 | Data entry and journal | `mimh/forms.py`, `mimh/records.py`, `mimh/management.py` |
 | Decisions and reports | `mimh/boards.py`, `mimh/briefing.py`, `mimh/royalties.py`, `mimh/exports.py` |
-| Human review and agent behavior | `mimh/loop.py`, `mimh/ticket_review.py`, `mimh/approvals.py`, `mimh/operations.py` |
+| Human review and agent behavior | `mimh/loop.py`, `mimh/ticket_review.py`, `mimh/approvals.py`, `mimh/operations.py`, `mimh/imessage.py`, `mimh/sendblue.py`, `mimh/android.py` |
 | Desk and individual files | `mimh/desk.py`, `mimh/ui/`, `mimh/dashboard.py` |
 | Vault generation | `mimh/vault.py`, `mimh/vault_files.py`, `mimh/vault_schema.py`, `mimh/notebook.py` |
 | Real command path | `mimh/cli.py`, `tests/test_agent_decisions.py`, `tests/test_desk.py`, `tests/test_release.py` |

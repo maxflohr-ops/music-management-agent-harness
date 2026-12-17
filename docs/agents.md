@@ -24,7 +24,7 @@ python3 -m mimh -a harbor-lights handoff DRAFT_CODE
 unset MIMH_ACTS
 ```
 
-Only answer yes after reading the entire proposed copy, channel and destination. Use `no` to reject or write a change request. `handoff` creates a local file under the profile’s `handoffs/` folder for a person to inspect. The harness has no post, email, schedule, payment or signing transport. Clear `MIMH_ACTS` with `unset MIMH_ACTS` at the end of the exercise even if you hold or reject.
+Only answer yes after reading the entire proposed copy, channel and destination. Use `no` to reject or write a change request. `handoff` creates a local file under the profile’s `handoffs/` folder for a person to inspect. The harness never pays, schedules or signs. Five things can send, and all are off until you turn them on: the [Mac florra chat](imessage.md), [Florra's own line](florra-line.md), the [Sendblue line](sendblue.md), the [Android line](android-line.md) and [`send`](outreach.md#sending-after-your-yes). Each sends only the exact thing you said yes to. Clear `MIMH_ACTS` with `unset MIMH_ACTS` at the end of the exercise even if you hold or reject.
 
 In the [local editor](../README.md#start-a-private-roster), the equivalent path is **Live shows → Review pace → Queue decision → Save locally**. Open **Review decision** to answer. Open **See decision → Review draft** to inspect any proposed copy. An answer to the first question can never approve the copy.
 
@@ -57,6 +57,7 @@ The journal preserves the manager’s decision independently of the original rep
 - **Retries.** The card key covers the day, profile, evidence and rules. Running the same review again returns the existing decision, including a hold. When evidence changes, refresh and queue a new decision. It replaces pending ticket items. A new count can require new consent even when the words stay the same. Rejected copy stays closed.
 - **Exact review.** Drafts and decisions have different codes. Duplicate drafts are checked across runs within the profile. Before a handoff, code checks the exact payload, current policy, approval record and applicable ticket evidence. An existing identical local copy is reused. A different file is left untouched. Previously exported copies cannot be recalled. Verify that the evidence still holds before use.
 - **Other questions.** A model’s `ask_owner` pauses its run. `answer` records the response locally. An explicit `answer … --resume`, `decide` or `sync` can continue a cloud run. The local ticket decision is terminal. It does not require `sync`. For an interrupted run inspect `runs` and `waiting` before `resume`. Keep the artist and role unchanged.
+- **What agents read back.** `read_records` queue and approved show that a draft exists and where it stands. The recipient's address, the creator, where the address was found, the manager's budget words and a bounty's contact email are blank in that view. Email drafts and replies that use AI wording are refused, because they go out in the manager's name.
 - **Limits.** This is a single trusted operator design. An operator label is an audit detail. It does not authenticate identity. Never attach a sender to an approval file, outbox or handoff folder. See [Security](../SECURITY.md).
 
 ## Optional model runs
@@ -64,11 +65,23 @@ The journal preserves the manager’s decision independently of the original rep
 | Default name | Role | Scope |
 | --- | --- | --- |
 | Reid | `chief` | Meeting actions, owner questions, ticket review, local follow-ups and email drafts |
-| Nova | `marketing` | Signal review, creative hooks, local copy and email drafts |
+| Nova | `marketing` | Signal review, creative hooks, local copy, email drafts and [UGC creator targets](outreach.md) |
 | Penny | `royalty` | Read the catalog and metrics, flag gaps and record follow-ups |
 | Ava | Approvals | Local code records the decision maker’s answer and prepares a private review batch |
 
 The CLI checks the role again when dispatching model tool calls. Artist runs have no model-accessible command shell, approval function or manual handoff tool. Roles can read sensitive material in the selected work folder. The normal model context can contain recent meeting details, memory and artist rules. General-purpose model outputs need human review.
+
+### Skills
+
+Each role gets its own playbooks, built in under `mimh/skills/`. The prompt lists one line per skill. The agent loads the full steps with `load_skill` when a task fits, and a skill's reference files only when the steps point at them. A skill carries procedure, never permission: it can't give an agent a tool its role lacks.
+
+| Role | Built-in skills |
+| --- | --- |
+| Reid · `chief` | call-actions, curator-press-outreach, focus-guard, opportunities, release-war-room, tour-close-out, weekly-review |
+| Nova · `marketing` | curator-press-outreach, fan-page-bounty, release-rollout, release-war-room, ugc-creator-outreach |
+| Penny · `royalty` | catalog-gap-audit |
+
+`python3 -m mimh skills list --as marketing` shows what one role sees. `skills show NAME [FILE]` prints one. `skills check` checks every skill: its name and description, its roles, that each tool it names belongs to one of those roles, that each file it points at exists and that each `mimh` command it gives is real. `dream` can write learned skills from verified runs. A learned skill never replaces a built-in one, and one proposed under a built-in name waits in `skills/_proposed/`.
 
 For cloud use install the `agents` extra, configure `ANTHROPIC_API_KEY` privately and review your provider’s retention and billing settings first. One example is `python3 -m mimh -a riverside run "Review open items for this week" --as chief --budget 1`. Web tools require `--web` in the CLI. When embedding the Python Agent class, set `web=False` explicitly. See [the provider’s models](https://platform.claude.com/docs/en/models/overview) and [pricing](https://platform.claude.com/docs/en/about-claude/pricing).
 

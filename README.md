@@ -1,6 +1,6 @@
 # Music Management Agent Harness
 
-The Florra manager desk · 0.3.1rc1 · MIT
+The Florra manager desk · 0.3.2rc1 · MIT
 
 This release candidate keeps the original Python package name `music-industry-management-harness` and the `mimh` command. The earlier 0.2.0 release is still available separately.
 
@@ -8,13 +8,20 @@ This release candidate keeps the original Python package name `music-industry-ma
 
 Florra gives artist and creator managers a private desk, a linked Obsidian vault and an optional agent team. Follow a deadline back to the call, deal, ticket count or payment that put it on your list. Keep the decision and the evidence together when the week changes.
 
-[Try the fictional roster](docs/demo/roster.html) · [Manager guide](docs/manager-guide.md) · [Vault guide](docs/vault.md) · [Agent evals](docs/agents.md) · [Research](docs/research.md)
+[Try the fictional roster](docs/demo/roster.html) · [Manager guide](docs/manager-guide.md) · [Vault guide](docs/vault.md) · [Agent evals](docs/agents.md) · [Model routes](docs/models.md) · [Research](docs/research.md)
 
 ![Florra daily brief with a footwear deal conflict, open tasks and a cash outlook for three fictional profiles](docs/desk.png)
 
-## New in this candidate
+## New in 0.3.2rc1
 
-[Follow a case through the desk](docs/workflows.md). Track commitments in one case, qualify opportunities against artist direction, compare creative cuts and prepare a limited artist portal. Try **Campaign lab** in the [fictional roster](docs/demo/roster.html#lab) and compare the [Harbor Lights portal](docs/demo/harbor-lights/portal.html) with the private draft preview. All five workflows use local records and selected exports. No account monitoring or delivery is enabled.
+**Artists text Florra. You text back yes.** Florra makes the change and replies. [Pick a line](docs/imessage.md#pick-a-line): your own Mac, Florra's own Apple ID, Sendblue, or an Android phone with Florra's SIM.
+
+- **Tag `@accounting`** in a text, an email or a call, and your yes puts it on the [ledger](docs/accounting.md).
+- **Get the song into clips.** [UGC outreach](docs/outreach.md) drafts one email per creator, and Bounty Clipping bounties list with your rate and purse.
+- **Watch the fans.** [Soundcharts and the fan page tracker](docs/sources.md) are back.
+- **11 built-in skills** for the agents, checked with `mimh skills check`. [Model routes](docs/models.md) price each job.
+
+Nothing sends until you say yes. Every sender is off until you turn it on. Earlier work: [follow a case through the desk](docs/workflows.md).
 
 ## Try it in two minutes
 
@@ -70,15 +77,21 @@ Open `acts/roster.html` in a browser and `acts/Vault` in Obsidian. The data root
 | Should we change the show plan? | Check advance tasks, count quality, sales pace, break-even and settlement. Get a single recommendation with dated evidence. |
 | Is that post still muted? | Check [reported playback](docs/sources.md#review-a-reported-mute) against the exact post and release. A distributor’s strike check alone leaves playback unresolved. |
 | Which campaigns are working? | Compare a measured outcome to the target, spend and deadline. Record what to repeat or stop. |
+| Which fan pages post the music? | The [fan page tracker](docs/sources.md#track-fan-pages) ranks fan-run pages by median views and last post. Pages flagged under 18 stay off every list. |
 | Where might money be missing? | Review splits, ISRCs, works, master rights and statement exceptions. Preserve adjustments and possible repeats for investigation. |
 | What did we decide? | Search calls by line, assign follow-ups, browse the weekly review and inspect journal history. |
+| Can the artist just text me? | In the [florra group chat](docs/imessage.md), they start a message with “florra”. You approve by texting yourself, then the harness updates their link and replies. |
+| Can Florra have its own number? | [Florra's own line](docs/florra-line.md) runs the chat in a Florra account on your Mac, with its own Apple ID and number. It's free, with the same flow and your yes. [Sendblue](docs/sendblue.md) is the hosted option. |
+| Can Florra text from an Android phone? | The [Android line](docs/android-line.md) puts Florra's SIM in an Android phone with a free gateway app. Artists text Florra one-to-one, and your yes comes by text. Groups aren't supported. |
+| Who should clip the new single? | [UGC outreach](docs/outreach.md) drafts one email per creator in your format and asks for their rate. A Bounty Sounds bounty lists with your rate and purse. Both wait for your yes, and you pay on the site. |
+| Can I just tag accounting? | Write [`@accounting`](docs/accounting.md) in a text, an email or on a call. You get a text with what it read, then your yes puts it on the ledger. It never pays anything. |
 | What can the artist see? | Generate a separate, limited [artist update](docs/demo/harbor-lights/artist-update.html) and read it before sharing. |
 
 ## The agent team
 
 **Reid** handles decisions and meeting actions. **Nova** prepares marketing copy. **Penny** reviews the catalog. **Ava** is the local approval queue. Rename the roles in each profile.
 
-Run `python3 -m mimh -a riverside show-brief` for the chief of staff’s local ticket decision. It separates reported facts, missing inputs, conflicts and an estimate. Adding `--queue` files it for review. A decision to prepare copy leaves a second, pending draft. Only a separately approved draft can produce a local manual handoff. No sender is included.
+Run `python3 -m mimh -a riverside show-brief` for the chief of staff’s local ticket decision. It separates reported facts, missing inputs, conflicts and an estimate. Adding `--queue` files it for review. A decision to prepare copy leaves a second, pending draft. Only a separately approved draft can produce a local manual handoff. The only senders are the opt-in [florra group chat](docs/imessage.md) on a Mac, [Florra's own line](docs/florra-line.md), the [Sendblue line](docs/sendblue.md) and the [Android line](docs/android-line.md), each sending an approved reply to one listed chat, and [`send`](docs/outreach.md), which sends an approved email draft or lists an approved Bounty Sounds bounty. Each is off until you turn it on.
 
 Other agent runs are opt-in and can transmit artist context to a model provider and incur costs. Read [the agent guide](docs/agents.md), [source setup](docs/sources.md) and [privacy boundaries](SECURITY.md) first. No background jobs are installed.
 

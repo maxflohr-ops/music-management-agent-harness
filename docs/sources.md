@@ -42,6 +42,27 @@ The reader identifies timelines from a date column, ranked tracks from names and
 
 For CSVs that contain `Artist slug`, the reader keeps only rows matching the current profile before building tables, totals or rankings. `Artist` and `Artist name` must match the display name, ignoring case. A collaborative credit may need manual review. The reader trusts folder assignment for unlabeled exports. Keep unfiltered roster files out of model-visible folders.
 
+## Track fan pages
+
+The fan page tracker follows pages fans run about the profile, like Chartex's Fan Pages tab. It ranks them by median views and last post. Followers alone mislead. A large page that stopped posting ranks below a small page that posted this week.
+
+Keep its files in `acts/riverside/fan-pages/`, beside `act.json` and outside `work/`. Agents never read that folder. They see only the snapshot, which holds no email addresses. Add `"fan_pages": {"active_days": 30}` under `sources` to turn it on.
+
+- Download the CSV from the artist's Fan Pages tab in Chartex and save it there. Columns are matched loosely. A handle column is required. Rows without a usable handle are skipped and counted. A median column is read as median views even when its name says 7d, and a column about views is never read as the 7-day follower change.
+- A “Creates By Fan Pages” export with a date column and a creates or videos column becomes fan-page videos per day. The 7-day total needs seven consecutive days. Overlapping exports that disagree leave that day unknown.
+- “3 days ago” is read against the export date. Put the date in the file name as YYYY-MM-DD. Otherwise the file's modification date is used. An old export goes stale after seven days like any other source.
+
+```sh
+python3 -m mimh -a riverside fanpages
+python3 -m mimh -a riverside fanpages add @riverside.edits --platform TikTok --email edits@fans.example --source "TikTok bio link"
+python3 -m mimh -a riverside fanpages under18 @riverside.kid
+python3 -m mimh -a riverside pull --only fan_pages --no-calls
+```
+
+A page with no post in `active_days` is inactive. A page with no readable last post stays unknown. Each page's numbers come whole from its newest reading. An older export never fills a blank in a newer one. A page that gained at least 1,000 followers, and at least 5 percent, in 7 days raises an alert to investigate. Growth alone cannot show why.
+
+An email needs `--source`, the place you read it. `under18` takes the handle off every list on every platform, deletes its contact (in `pages.json`, and its email and contact cells in the CSV exports in `fan-pages/`) and rebuilds the snapshot at once. Only a hash of each address is kept with the flag, so UGC outreach refuses the handle and the address under any other handle. Rebuild the dashboard and desk to clear older copies. The flag lives in `fan-pages/pages.json`. If that file is damaged the tracker stops rather than risk showing a flagged page. The tracker never creates, runs or messages a page.
+
 ## Review a reported mute
 
 This development feature uses a local file of structured observations. The [offline regression](../tests/test_post_mute.py) creates the fictional example below in a fresh temporary profile. Run it with `python3 -m pytest -q tests/test_post_mute.py::test_cross_source_post_mute`. [View the mobile review](../qa/screens/mobile-mute.png).
@@ -94,9 +115,12 @@ Only the configured API readers below need remote access. Supply credentials thr
 | --- | --- | --- |
 | Chartex | `CHARTEX_APP_ID`, `CHARTEX_APP_TOKEN` and `chartex.spotify_artist_id`, `songs` with `spotify_track_id`, and `tiktok_sounds` with `id` | Look for a sustained change across creates, listeners, discovery and ticket or fan outcomes. A Shazam spike alone cannot distinguish a Reel, radio, television or a live room. |
 | YouTube | `YOUTUBE_API_KEY` and `youtube.videos` with public video links, IDs or objects with `title` and `id` | The [public video resource](https://developers.google.com/youtube/v3/docs/videos/list) supplies counts. The harness computes observed change per hour. |
+| Soundcharts | `SOUNDCHARTS_APP_ID`, `SOUNDCHARTS_API_KEY` and `soundcharts.artist_uuid`, with optional `platforms` and `days` (1 to 90) | Followers per platform and Spotify monthly listeners, each with its date. A missing count stays unknown. Likes and views never stand in for followers. |
 | Shopify | `shopify.shop` as a bare `myshopify.com` shop domain, `days`, `api_version` and optional `preorder` with `match` and `pressing_min` | Current order value, current units and permitted ship-to cities. Compare with actual payouts separately. |
 
 For Shopify use a read-only credential scoped to the artist, for example `MIMH_SHOPIFY_TOKEN_HARBOR_LIGHTS` for `harbor-lights`. The alternate `SHOPIFY_ADMIN_TOKEN` is used only when `MIMH_SHOPIFY_SHOP` matches the configured domain. Verify the association before pulling. A protected city field can be unavailable. Reports exceeding the order window or line-item limits need review. See the [Shopify Order reference](https://shopify.dev/docs/api/admin-graphql/latest/objects/Order).
+
+Soundcharts reads two plots, audience and Spotify listening, from `customer.api.soundcharts.com`. It sends the `x-app-id` and `x-api-key` headers. Soundcharts now marks those keys as legacy and also offers short-lived access tokens, which the harness does not use. Radio, playlists and charts are not read. Find the artist UUID with Soundcharts' lookup by Spotify artist ID. Compare one pull with the Soundcharts app before relying on it.
 
 YouTube deduplicates targets and requests up to 50 per batch. The first observation starts a baseline. Subsequent readings use a 30-minute to two-hour interval closest to one hour and a separate 24-hour interval within ten percent. A gap or downward correction can return to measuring. The default green threshold is 100 views per hour, adjustable in `green_per_hour`. Warming starts at one quarter of it. Green is a cue to check traffic sources and retention. It cannot predict virality.
 

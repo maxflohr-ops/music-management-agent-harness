@@ -1,6 +1,6 @@
 [project]
 name = "music-industry-management-harness"
-version = "0.3.1rc1"
+version = "0.3.2rc1"
 description = "Private artist and creator management with an offline roster desk, linked Obsidian notes and human-reviewed agent decisions."
 readme = "README.md"
 license = {text = "MIT"}
@@ -25,4 +25,4 @@ packages = ["mimh", "mimh.sources"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-mimh = ["ui/*.css", "ui/*.js"]
+mimh = ["ui/*.css", "ui/*.js", "skills/*/SKILL.md", "skills/*/references/*.md"]

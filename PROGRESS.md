@@ -1,5 +1,15 @@
 # Music Management Agent Harness
 
+## Review candidate · 0.3.2rc1
+
+- [x] Model routes and monthly cost per desk job (`mimh models`). Checks in tests/test_routing.py.
+- [x] The florra chat: requests by iMessage, your yes by text, then the link change and the approved reply. Florra's own line, the Sendblue line and the Android line run the same flow. Checks in tests/test_imessage.py, test_florra_line.py, test_sendblue.py and test_android.py.
+- [x] @accounting: tag a text, email or call, and your yes puts it on the ledger. 18 checks in tests/test_accounting.py.
+- [x] Soundcharts and the fan page tracker are back. 10 checks in tests/test_fan_pages_soundcharts.py.
+- [x] UGC outreach, Bounty Sounds listings, `send` and the 11 built-in skills are back. Checks in tests/test_outreach.py and tests/test_skills.py.
+
+Not verified live: Sendblue, the Android gateway on a real phone, SMTP, Bounty Sounds, Soundcharts and Hyperbolic were all tested against fakes. M11 and M15 are still outside this candidate.
+
 ## Review candidate · 0.3.1rc1
 
 - [x] Exclusivity overlap includes paid media and usage. Seven checks in tests/test_deal_usage_overlap.py, five of which failed on 0.3.0rc1.

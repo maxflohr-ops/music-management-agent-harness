@@ -13,6 +13,7 @@ batch. Approvals must be exact, so they are code, not judgment.
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from pathlib import Path
@@ -24,6 +25,26 @@ from .ticket_review import describe as ticket_summary, fingerprint
 
 def _now() -> str:
     return time.strftime("%Y-%m-%d %H:%M")
+
+
+ADDRESS = re.compile(r"[^@\s,;<>()\"'/]+@[^@\s,;<>()\"']+\.[a-z]{2,}", re.I)
+
+
+def for_agent(row: dict) -> dict:
+    """An approval row as an agent may read it: that a draft exists and where it stands. No creator address,
+    handle or source, no contact email, and none of the manager's own budget words."""
+    r = dict(row)
+    terms = r.get("manager_terms") or ""
+    for k in ("to", "source", "creator", "manager_terms"):
+        if k in r:
+            r[k] = ""
+    if isinstance(r.get("listing"), dict) and "contact_email" in r["listing"]:
+        r["listing"] = {**r["listing"], "contact_email": ""}
+    for k in ("subject", "body", "title"):
+        if isinstance(r.get(k), str):
+            text = r[k].replace(terms, "[the manager's budget]") if terms else r[k]
+            r[k] = ADDRESS.sub("[address]", text)
+    return r
 
 
 class LocalStore(ApprovalQueue):
@@ -82,8 +103,8 @@ class LocalStore(ApprovalQueue):
         limit = max(1, min(int(limit), 50))
         views = {
             "priorities": lambda: __import__("mimh.briefing", fromlist=["agent_priorities"]).agent_priorities(self.act),
-            "queue": lambda: self.approvals("pending"),
-            "approved": lambda: [r for r in self.approvals(None) if r["status"] == "approved"][-limit:],
+            "queue": lambda: [for_agent(r) for r in self.approvals("pending")],
+            "approved": lambda: [for_agent(r) for r in self.approvals(None) if r["status"] == "approved"][-limit:],
             "ledger": lambda: self._read("ledger.jsonl")[-limit:],
             "gotchas": lambda: self._read("gotchas.jsonl"),
             "todos": lambda: self._read("todos.jsonl")[-limit:],
@@ -143,8 +164,9 @@ class LocalStore(ApprovalQueue):
         if not items:
             return head + f"\n\nNothing needs you today.\n\n{ava}, {c.act}'s AI approvals agent\n"
         lines = [head, "", "Reply with the code and your answer, like `c1a2b3 yes` or `d4e5f6 b`. "
-                 "Nothing posts or sends until you say yes, and a person does it then.", ""]
-        order = {"decision": 0, "content": 1, "email_draft": 2}
+                 "Nothing posts, sends or lists until you say yes. Then a person does it, or a channel you "
+                 "turned on sends exactly what you approved.", ""]
+        order = {"decision": 0, "content": 1, "email_draft": 2, "bounty": 3}
         for r in sorted(items, key=lambda r: (order.get(r["kind"], 9), r["created"])):
             if r["kind"] == "decision":
                 call = r["call"]
@@ -165,6 +187,12 @@ class LocalStore(ApprovalQueue):
                 if r.get("lint"):
                     lines.append(f"Check: {'; '.join(r['lint'])}")
                 lines.append("Answer: yes / no / or the change you want")
+            elif r["kind"] == "bounty":
+                lines.append(f"## {r['id']} · {r['title']}")
+                lines.append(r["body"])
+                lines.append("A yes lets `send` list it on Bounty Sounds, or write it out for a person to list. "
+                             "The listing fee and the purse are paid by a person on the site, never here.")
+                lines.append("Answer: yes / no")
             else:
                 lines.append(f"## {r['id']} · email draft to {r['to']} from {r.get('agent') or 'an agent'}")
                 lines.append(f"Subject: {r['subject']}")
