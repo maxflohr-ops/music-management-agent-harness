@@ -73,6 +73,7 @@ Open `acts/roster.html` in a browser and `acts/Vault` in Obsidian. The data root
 | Where might money be missing? | Review splits, ISRCs, works, master rights and statement exceptions. Preserve adjustments and possible repeats for investigation. |
 | What did we decide? | Search calls by line, assign follow-ups, browse the weekly review and inspect journal history. |
 | Can the artist just text me? | In the [florra group chat](docs/imessage.md), they start a message with “florra”. You approve by texting yourself, then the harness updates their link and replies. |
+| Can I just tag accounting? | Write [`@accounting`](docs/accounting.md) in a text, an email or on a call. You get a text with what it read, then your yes puts it on the ledger. It never pays anything. |
 | What can the artist see? | Generate a separate, limited [artist update](docs/demo/harbor-lights/artist-update.html) and read it before sharing. |
 
 ## The agent team

@@ -19,6 +19,7 @@ Keep the data root on private storage. Restrict access to the operating-system a
 | `ID/manager.sqlite3`, review files and `Vault/` | Manager records, money, decision history and private writing. Vault capture titles can appear in the desk. Generated records can contain sensitive details even without direct quotes. |
 | Selected mail, events, listings and measurement exports | Use only authorized material. Verify artist identity and the source. Mail headers can expose names and subjects. Store exports outside model-visible work folders. |
 | `ID/work/.mimh/imessage/` | Group chat requests and their status, including the text of each request. Only messages from listed members that start with the trigger are kept. |
+| `acts/_accounting/` | @accounting items: where each came from, the tagged words with account numbers cut, what was read and your answer, plus the ledger CSV. Manager-only, outside every act's work folder. |
 | macOS Messages database | Read-only, and only the artist's listed chat and your text-yourself thread. Full Disk Access lets the app that runs `mimh` read every conversation, so grant it to that app alone and review it later. |
 | `portal.html` | A dated file for one artist, containing individually reviewed text. Anyone with a copy can read it. Rebuild after a change or expiry. The draft layout and manager snapshot remain private. |
 | `artist-update.html` | A limited draft intended for a separate human check. Read the whole file and confirm the intended recipient before releasing a copy. |

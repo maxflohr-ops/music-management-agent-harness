@@ -763,13 +763,21 @@ def run(act, args):
         return 0
     if args.action == "watch":
         every = max(5, args.every)
-        print(f"Watching {act.act}'s group chat every {every}s. Ctrl-C stops.")
+        from . import accounting
+        desk = accounting.configured(act.root.parent)
+        print(f"Watching {act.act}'s group chat every {every}s"
+              + (", and @accounting tags" if desk else "") + ". Ctrl-C stops.")
         try:
             while True:
                 try:
                     _print_pass(scan(act))
                 except (sqlite3.OperationalError, OSError) as exc:   # Messages busy or asleep: try again
                     print(f"problem: {exc}", file=sys.stderr)
+                if desk:
+                    try:
+                        accounting.print_pass(accounting.scan(act.root.parent))
+                    except (sqlite3.OperationalError, OSError, ValueError) as exc:
+                        print(f"accounting problem: {exc}", file=sys.stderr)
                 time.sleep(every)
         except KeyboardInterrupt:
             return 0

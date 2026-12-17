@@ -158,8 +158,9 @@ def _main(argv=None) -> int:
     royalties.register(sub)
     vault.register(sub)
     ticket_review.register(sub)
-    from . import imessage
+    from . import imessage, accounting
     imessage.register(sub)
+    accounting.register(sub)
     from . import desk
     desk.register(sub)
     br = sub.add_parser("brief", help="rank open items for one artist or the whole roster")
@@ -221,6 +222,8 @@ def _main(argv=None) -> int:
         return 0
     if a.cmd == "desk":
         return desk.run(a)
+    if a.cmd == "accounting":
+        return accounting.run(a)
     if a.cmd in ("ledger","calendar","artist-update"):
         return exports.run(a)
     if a.cmd == "brief":
