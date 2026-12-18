@@ -24,7 +24,9 @@ PROJECT = "music-industry-management-harness"
 VAULT = "Florra-Manager-Vault"
 PRIVATE = {".env", ".mimh", ".git", ".venv", ".vault-id", "act.json", "acts", "demo-acts",
            ".local", "post-reports.json", "fan-pages", "Releases", "Website Preview", "Claude Handoff",
-           "private-roster", "royalty-reviews", "handoffs", ".DS_Store", "__pycache__"}
+           "private-roster", "royalty-reviews", "handoffs", ".DS_Store", "__pycache__",
+           # the desks' private folders, wherever the roster lives: fan list, tour files, rights packs, money
+           "fans", "tour", "rights", "_money", "remittance", "invoices"}
 
 
 def _entry(path, timestamp, *, directory=False, executable=False):

@@ -40,6 +40,10 @@ def for_agent(row: dict) -> dict:
             r[k] = ""
     if isinstance(r.get("listing"), dict) and "contact_email" in r["listing"]:
         r["listing"] = {**r["listing"], "contact_email": ""}
+    if r.get("kind") == "invoice":           # amounts and who it's for stay on the manager's desk
+        r.update(subject="", body="")
+    if r.get("channel") == "rights":         # post links, counterparties and contacts stay on the manager's desk
+        r.update(subject="", body="", items=[])
     for k in ("subject", "body", "title"):
         if isinstance(r.get(k), str):
             text = r[k].replace(terms, "[the manager's budget]") if terms else r[k]
@@ -94,6 +98,15 @@ class LocalStore(ApprovalQueue):
             write_private(path,json.dumps({**item,"created":time.strftime("%Y%m%d-%H%M%S")},ensure_ascii=False,indent=1))
         return path.name
 
+    def write_review_copy(self, text: str, name: str) -> Path:
+        """The manager's copy of the batch. It names contacts and sources, so it goes in the private .mimh
+        folder (work/.mimh/reports/), never in the work folder's reports/, where agents read and write."""
+        from .exports import write_private
+        d = self.home / "reports"
+        if d.is_symlink():
+            raise ValueError("Linked review folders are not permitted")
+        return write_private(d / name, text)
+
     def add_todo(self, *, run_id: str, persona: str | None, title: str, note: str, source: str = "") -> str:
         self._append("todos.jsonl", {"title": title[:200], "note": note, "source": source, "run": run_id,
                                      "agent": self.act.name(persona) if persona else None, "created": _now()})
@@ -112,6 +125,8 @@ class LocalStore(ApprovalQueue):
             "releases": lambda: __import__("mimh.desks", fromlist=["x"]).release_board(self.act),
             "shows": lambda: [{k: r.get(k) for k in ("id", "date", "city", "open", "closed", "flag", "days_since")}
                               for r in __import__("mimh.desks", fromlist=["x"]).show_board(self.act)],
+            "rights": lambda: __import__("mimh.rights", fromlist=["x"]).agent_view(self.act),
+            "fans": lambda: [__import__("mimh.fans", fromlist=["x"]).agent_view(self.act)],
         }
         if view not in views:
             return f"unknown view {view!r}; have {sorted(views)}"
@@ -166,7 +181,7 @@ class LocalStore(ApprovalQueue):
         lines = [head, "", "Reply with the code and your answer, like `c1a2b3 yes` or `d4e5f6 b`. "
                  "Nothing posts, sends or lists until you say yes. Then a person does it, or a channel you "
                  "turned on sends exactly what you approved.", ""]
-        order = {"decision": 0, "content": 1, "email_draft": 2, "bounty": 3}
+        order = {"decision": 0, "content": 1, "email_draft": 2, "invoice": 3, "bounty": 4, "fan_campaign": 5}
         for r in sorted(items, key=lambda r: (order.get(r["kind"], 9), r["created"])):
             if r["kind"] == "decision":
                 call = r["call"]
@@ -187,11 +202,35 @@ class LocalStore(ApprovalQueue):
                 if r.get("lint"):
                     lines.append(f"Check: {'; '.join(r['lint'])}")
                 lines.append("Answer: yes / no / or the change you want")
+            elif r["kind"] == "invoice":
+                lines.append(f"## {r['id']} · invoice {r['number']}")
+                said = {k.strip(): v.strip() for k, _, v in (ln.partition(":") for ln in r["body"].splitlines())
+                        if k.strip() in ("Bill to", "Credit to", "Total due", "Total credit")}
+                lines.append(" · ".join(f"{k}: {v}" for k, v in said.items()) + f" · emailed to {r['to']}")
+                lines.append(f"Read the whole invoice first: mimh money show {r['number']}. It prints with your "
+                             "payment details, read from your own file. This batch never shows them.")
+                lines.append("A yes lets `send` email it, or write it out for a person to send. It never marks "
+                             "anything paid.")
+                lines.append("Answer: yes / no")
             elif r["kind"] == "bounty":
                 lines.append(f"## {r['id']} · {r['title']}")
                 lines.append(r["body"])
                 lines.append("A yes lets `send` list it on Bounty Sounds, or write it out for a person to list. "
                              "The listing fee and the purse are paid by a person on the site, never here.")
+                lines.append("Answer: yes / no")
+            elif r["kind"] == "fan_campaign":
+                n = r["counts"]
+                lines.append(f"## {r['id']} · fan campaign: {r['title']}")
+                lines.append(f"To: {r['audience']}. {n['fans']} fan{'s' * (n['fans'] != 1)}: {n['agent']} to their own agents, "
+                             f"{n['email']} by email.")
+                lines.append(r["body"])
+                lines.append("Data for their agents: " + json.dumps(r["data"], ensure_ascii=False))
+                lines.append("Agents also get: " + r["agent_text"][len(r["body"]):].strip())
+                lines.append("Emails also get: " + " ".join(r["email_body"][len(r["body"]):].split()[1:]))
+                if r.get("lint"):
+                    lines.append(f"Check: {'; '.join(r['lint'])}")
+                lines.append("A yes lets `fans send` deliver this exact message once to each fan still opted in, "
+                             "or write it out while sending is off.")
                 lines.append("Answer: yes / no")
             else:
                 lines.append(f"## {r['id']} · email draft to {r['to']} from {r.get('agent') or 'an agent'}")

@@ -49,7 +49,14 @@ MONEY_WORDS = re.compile(
 AI_WORDING = re.compile(
     r"\bclaude\b|\bchat\s?gpt\b|\bas an a\.?i\.?(?!\w)|\b(?:large )?language models?\b|\bllms?\b"
     r"|\ba\.?i\.?[\s-]+(?:generated|written|powered)\b"
-    r"|\ba\.?i\.?[\s-]+(?:\w+[\s-]+){0,3}?(?:assistant|agent|model|bot|auditor|chief of staff)s?\b", re.I)
+    r"|\ba\.?i\.?[\s-]+(?:\w+[\s-]+){0,3}?(?:assistant|agent|model|bot|auditor|chief of staff)s?\b"
+    # AI vendors and models by name, and "made by AI" said the long way round
+    r"|\bopen\s?ai\b|\banthropic\b|\bgpt(?:\b|-?\d)|\bmidjourney\b|\bdall[\s·-]e\b|\beleven\s?labs\b"
+    r"|\bstable diffusion\b"
+    r"|\b(?:generated|written|made|created|produced|edited)\s+(?:by|with|using)\s+(?:an?\s+)?"
+    r"(?:a\.?i\.?(?!\w)|artificial intelligence)", re.I)
+# On an invoice any mention of AI is client-facing: the bare initials and the words spelled out too.
+AI_ON_INVOICE = re.compile(r"\bA\.?I\.?(?!\w)|\b[Aa]rtificial [Ii]ntelligence\b")
 TOUR_WORDS = re.compile(r"\b(tour|tickets?|on sale|pre-?sale|headlin(e|ing)|show dates?)\b", re.I)
 DISCLOSED = re.compile(r"#ad\b|#sponsored\b|paid partnership", re.I)
 SPARK_CODE = re.compile(r"\bspark[\s-]*ads?\b|\bspark[\s-]*(auth(ori[sz]ation)?[\s-]*)?codes?\b", re.I)

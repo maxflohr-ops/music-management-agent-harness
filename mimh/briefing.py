@@ -11,6 +11,7 @@ from .boards import (COUNT_STALE_DAYS, DECISION_STAGES, cashflow, days_left, dea
 from .desks import SHOW_STEPS, advance_board, people_board, release_board, schedule, show_board, travel
 from .post_mutes import reviews as mute_reviews
 from .records import cash, history, local_day, read
+from .rights import brief_items as rights_items
 from .sources import day_of as _date, load, signal_board
 from .store import LocalStore
 from .threads import items
@@ -222,6 +223,11 @@ def snapshot(act, *, stamp=None, journal=True):
     s["ticket_review"]=choose(act,today=today,tour=s["tour"])
     _business(s,b,today,add)
     _road(s,act,today,add)
+    from . import tour as tour_desk
+    try:
+        tour_desk.contribute(s,act,today,add)
+    except (ValueError, OSError) as err:
+        add("Data", "Check tour files", str(err), high=True, reason="Source check")
     _team(s,act,today,add)
     from .workflows import contribute
     contribute(s,b,today,add)
@@ -234,6 +240,14 @@ def snapshot(act, *, stamp=None, journal=True):
             if card["state"] == "open":
                 add("Rights", f"Check muted audio on {card['platform']}", card["recommendation"],
                     kind="mute", rid=card["id"], high=True, rank=1, reason="Muted post", card=card)
+    try:
+        rights = rights_items(act, today)
+    except ValueError as err:
+        add("Data", "Check the rights file", str(err), high=True, reason="Source check")
+    else:
+        for r in rights:
+            add("Rights", r["title"], r["detail"], r["due"], "", "rights", r["id"], high=r["high"], rank=r["rank"],
+                reason=r["reason"], card=r["card"])
     s["queue"].sort(key=sort_key)
     return s
 
@@ -274,4 +288,8 @@ def describe(r):
                     lines.append(f"{x['fact']} [{x['ref']} · {when}]")
         if card["missing"]:
             lines.extend(["Missing evidence", *card["missing"]])
+    if r["kind"] == "rights":
+        lines.extend(r["card"]["lines"])
+        if r["card"]["missing"]:
+            lines.extend(["Missing evidence", *r["card"]["missing"]])
     return "\n  ".join(lines)

@@ -1,6 +1,6 @@
 """After a yes: an approved email draft or Bounty Sounds listing goes out, or to a person.
 
-  mimh -a <act> send CODE                    one approved email draft or bounty listing
+  mimh -a <act> send CODE                    one approved email draft, invoice or bounty listing
   mimh -a <act> send status                  everything sent, handed off, unclear or failed
   mimh -a <act> send settle CODE sent|not-sent   an unclear send: you checked, record what happened
 
@@ -173,9 +173,9 @@ def deliver(act, code: str) -> dict:
     code = str(code or "").strip().lower()
     st = LocalStore(act.home, act)
     row = next((r for r in st.approvals(None) if r["id"] == code), None)
-    if not row or row["kind"] not in ("email_draft", "bounty"):
-        raise KeyError(f"no approved email or bounty {code!r}")
-    channel = "email" if row["kind"] == "email_draft" else "bounty"
+    if not row or row["kind"] not in ("email_draft", "bounty", "invoice"):
+        raise KeyError(f"no approved email, invoice or bounty {code!r}")
+    channel = "bounty" if row["kind"] == "bounty" else "email"
     with _locked(act, STATE) as box:
         req = box.requests.get(code)
         if req and req["status"] in ("sent", "handoff"):
@@ -193,6 +193,14 @@ def deliver(act, code: str) -> dict:
         req = {"code": code, "channel": channel, "status": "approved", "handoff": str(path),
                **({"to": payload["to"]} if channel == "email" else {"song": row.get("song", "")}), **(req or {})}
         box.requests[code] = req
+        body = payload.get("body", "")
+        if row["kind"] == "invoice":
+            # The approved copy, with payment details from the manager's own file where the marker is. Refused
+            # if the invoice or those details changed after the yes. They never go in the handoff file or a log.
+            from .money import folder, remit_body
+            body = remit_body(act, payload)
+            req.update(number=payload["number"],
+                       printable=str(folder(act.root.parent) / "invoices" / f"{payload['number']}.html"))
         cfg = config(act, channel)
         if not cfg["send"]:
             req.update(status="handoff", checked=_now())
@@ -206,7 +214,7 @@ def deliver(act, code: str) -> dict:
             msg["From"], msg["To"], msg["Subject"] = cfg["from"], payload["to"], payload["subject"]
             msg["Date"] = formatdate(localtime=True)
             msg["Message-ID"] = f"<mimh.{act.slug}.{code}@{cfg['from'].rsplit('@', 1)[-1]}>"
-            msg.set_content(payload["body"])
+            msg.set_content(body)
         else:
             secret = bounty_token()
         req.update(status="sending", sending=_now(), error="")
@@ -250,6 +258,8 @@ def settle(act, code: str, outcome: str) -> dict:
 def describe(act, req: dict) -> str:
     code, ch = req["code"], req["channel"]
     what = f"the email to {req.get('to')}" if ch == "email" else f"the {req.get('song')} bounty"
+    if req.get("number"):
+        what = f"invoice {req['number']} to {req.get('to')}"
     s = req["status"]
     if s == "sent" and ch == "bounty":
         return (f"{code}: listed on Bounty Sounds ({req.get('listing_id') or 'confirmed by you'}). A person pays the "
@@ -258,6 +268,8 @@ def describe(act, req: dict) -> str:
     if s == "sent":
         return f"{code}: sent {what}" + (f" ({req['message_id']})" if req.get("message_id") else "")
     if s == "handoff":
+        if req.get("printable"):
+            return f"{code}: sending is off, so a person sends {what}: {req['printable']}"
         where = "sends it" if ch == "email" else "lists it at bountysounds.com/list-sound"
         return f"{code}: sending is off, so a person {where}: {req['handoff']}"
     if s == "held":

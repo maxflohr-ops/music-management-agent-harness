@@ -109,8 +109,13 @@ def test_zip_preserves_unicode_names_and_shortcut_permissions(tmp_path):
     assert (tmp_path / "demo" / note).read_text() == "example"
 
 
+DESK_FILES = ["roster/harbor-lights/fans/fans.json", "roster/_money/remittance/florra.txt",
+              "roster/_money/invoices/FLR-2026-1217.html", "roster/_money/state.json",
+              "roster/harbor-lights/tour/signups/laylo.csv", "roster/harbor-lights/rights/use-abc.md"]
+
+
 @pytest.mark.parametrize("private", ["acts/example/act.json", ".env", "client/manager.sqlite3",
-                                     "work/.mimh/runs/log.jsonl", "../private.txt"])
+                                     "work/.mimh/runs/log.jsonl", "../private.txt", *DESK_FILES])
 def test_release_refuses_private_files(tmp_path, private):
     from zipfile import ZipFile
     from scripts.package_release import repackage
@@ -120,3 +125,10 @@ def test_release_refuses_private_files(tmp_path, private):
     with pytest.raises(ValueError, match="unexpected release path"):
         repackage(src, dest, "demo")
     assert not dest.exists()
+
+
+@pytest.mark.skipif(not (ROOT / ".git").exists(), reason="a clean copy has no Git directory")
+@pytest.mark.parametrize("private", DESK_FILES)
+def test_git_ignores_the_desks_private_folders_wherever_the_roster_lives(private):
+    import subprocess
+    assert subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", private]).returncode == 0

@@ -25,6 +25,13 @@ fan-pages/
 private-roster/
 handoffs/
 royalty-reviews/
+# the desks' private folders, wherever the roster lives
+fans/
+tour/
+rights/
+_money/
+remittance/
+invoices/
 Vault/
 !docs/demo/Vault/
 .venv-*/

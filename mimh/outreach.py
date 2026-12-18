@@ -95,12 +95,15 @@ def address_key(email: str) -> str:
 
 
 def under18_flags(act) -> tuple:
-    """(handles, address keys) flagged under 18, here and in the fan page tracker. A flag on either
-    reaches the other, so the same person under another handle or address is still covered."""
+    """(handles, address keys) flagged under 18, here, in the fan page tracker and in the fan list. A flag on
+    any reaches the others, so the same person under another handle or address is still covered."""
+    from .fans import under18_keys
     from .sources import fan_pages
     rows, pages = creators(act), fan_pages.manual(act)
-    handles = {r["handle"] for r in rows if r.get("under18")} | {p["handle"] for p in pages if p.get("under18")}
-    keys = {k for p in pages if p.get("under18") for k in p.get("email_sha256") or []}
+    fan_handles, fan_keys = under18_keys(act)
+    handles = ({r["handle"] for r in rows if r.get("under18")} | {p["handle"] for p in pages if p.get("under18")}
+               | fan_handles)
+    keys = {k for p in pages if p.get("under18") for k in p.get("email_sha256") or []} | fan_keys
     keys |= {address_key(r["email"]) for r in rows if r.get("under18") and r.get("email")}
     while True:     # a flagged handle flags its address, and a flagged address its other handles
         more_k = {address_key(r["email"]) for r in rows if r["handle"] in handles and r.get("email")} - keys

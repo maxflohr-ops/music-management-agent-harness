@@ -22,7 +22,7 @@ from .guard import fingerprint, weak_verify
 from .hands import Hands, SandboxError
 from .log import EventLog
 from .store import LocalStore, format_call
-from . import ticket_review
+from . import research, ticket_review
 
 BROWSE_TOOL = {"name": "browse",
                "description": "Read-only real browser for pages that need JavaScript (PRO repertories, The MLC, "
@@ -65,9 +65,9 @@ def act_tools(a: Act, role: str | None) -> list[dict]:
         return []
     read = {"name": "read_records",
             "description": f"Read {a.act}'s own records: queue (waiting on {a.decider}), approved, ledger "
-                           "(recent runs), gotchas (standing rules), todos, actions (call threads), releases (war room), shows (tour close-out), priorities (counts only by urgency and area).",
+                           "(recent runs), gotchas (standing rules), todos, actions (call threads), releases (war room), shows (tour close-out), rights (case summaries: unlicensed use, mis-tagged audio, sample clearances), priorities (counts only by urgency and area), fans (opted-in fans counted by city, interest and consent; never who they are).",
             "input_schema": {"type": "object", "properties": {
-                "view": {"type": "string", "enum": ["queue", "approved", "ledger", "gotchas", "todos", "actions", "releases", "shows", "priorities"]},
+                "view": {"type": "string", "enum": ["queue", "approved", "ledger", "gotchas", "todos", "actions", "releases", "shows", "rights", "priorities", "fans"]},
                 "limit": {"type": "integer"}}, "required": ["view"]}}
     metrics = {"name": "read_metrics",
                "description": "Read the latest pulled data with its source and pull time: chartex (TikTok sounds and "
@@ -172,7 +172,7 @@ TOOLS = [
 def role_tool_names() -> dict:
     """Every tool name each role's agent can get, web tools included (for `mimh skills check`)."""
     sample = Act(slug="skills-check", act="Act", decider="the decider")
-    base = {t["name"] for t in WEB_TOOLS + [BROWSE_TOOL] + TOOLS if t["name"] != "bash"} | {"ask_owner"}
+    base = {t["name"] for t in WEB_TOOLS + [BROWSE_TOOL] + TOOLS if t["name"] != "bash"} | {"ask_owner", "search_research"}
     return {r: base | {t["name"] for t in act_tools(sample, r)} for r in ROLES}
 
 
@@ -436,6 +436,9 @@ class Agent:
                 m = re.search(r"queued for .* as (\w+) ", out)
                 if m:
                     self.log.append("record_write", record=f"Approval queue · {m.group(1)} · {args.get('title', '')[:60]}")
+            elif name == "search_research" and self.client:
+                out, cited = research.agent_tool_call(self.client, args, actor=f"agent:{self.client.name(self.persona)}")
+                self.log.append("research_search", notes=cited)     # ids and sha256 only
             elif name == "read_records" and self.client:
                 out = self.store.read_view(args["view"], args.get("limit", 25))
             elif name == "add_thread_item" and self.client:
@@ -539,6 +542,8 @@ class Agent:
             safe_tools = [t for t in TOOLS if t["name"] != "bash"]
             self.tools = ((WEB_TOOLS + [BROWSE_TOOL]) if self.web else []) + safe_tools + \
                 [ask_owner_tool(self.client)] + act_tools(self.client, self.persona)
+            if self.persona and research.brain_for(self.client):   # only when a Brain is set in suite.json
+                self.tools.append(research.AGENT_TOOL)
             return
         self.tools = ((WEB_TOOLS + [BROWSE_TOOL]) if self.web else []) + TOOLS + [ask_owner_tool(self.store.act)]
 

@@ -144,14 +144,8 @@ def _main(argv=None) -> int:
     pp.add_argument("--org", default="")
     pp.add_argument("--every", type=int, help="contact cadence in days")
     pp.add_argument("--note", default="")
-    mo = sub.add_parser("money", help="money owed in: list, add <entry> <who> <amount> [--currency --stage], stage <id> <stage>")
-    mo.add_argument("action", nargs="?", choices=["list", "add", "stage"], default="list")
-    mo.add_argument("args", nargs="*")
-    mo.add_argument("--currency", default="USD")
-    mo.add_argument("--stage", default="invoiced")
-    mo.add_argument("--evidence", default="")
-    for field in ("due", "reference", "rate", "excluded", "deal"):
-        mo.add_argument("--" + field, default="")
+    from . import money as money_desk
+    money_desk.register(sub)
     fp = sub.add_parser("fanpages", help="fan page tracker: list, add <@handle> --platform P [--email E --source S], "
                                          "or under18 <@handle>")
     fp.add_argument("action", nargs="?", choices=["list", "add", "under18"], default="list")
@@ -179,10 +173,21 @@ def _main(argv=None) -> int:
     desk.register(sub)
     from . import routing
     routing.register(sub)
-    from . import bounty, outreach, send
+    from . import bounty, outreach, rights, send, fans
     outreach.register(sub)
     bounty.register(sub)
     send.register(sub)
+    rights.register(sub)
+    fans.register(sub)
+    from . import tour
+    tour.register(sub)
+    from . import relay as relay_desk, research
+    research.register(sub)
+    relay_desk.register(sub)
+    from . import setup as onboarding
+    onboarding.register(sub)
+    from . import control
+    control.register(sub)
     sk = sub.add_parser("skills", help="the desks' playbooks: list [--as role] | show <name> [file] | check")
     sk.add_argument("action", nargs="?", choices=["list", "show", "check"], default="list")
     sk.add_argument("name", nargs="?")
@@ -197,6 +202,12 @@ def _main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     # ---- commands that need no act --------------------------------------------------
+    if a.cmd == "research":
+        return research.run(a)
+    if a.cmd == "relay":
+        return relay_desk.run(a)
+    if a.cmd in ("doctor", "setup", "demo"):
+        return onboarding.run(a, commands=set(sub.choices))
     if a.cmd == "act":
         x = new_act(a.slug, a.name, a.decider, a.email, talent=a.talent)
         print(f"act {x.slug} ready at {x.root}\nnext: answer {x.root / 'INTAKE.md'} in act.json, then `mimh -a {x.slug} pull`")
@@ -255,6 +266,8 @@ def _main(argv=None) -> int:
         return desk.run(a)
     if a.cmd == "accounting":
         return accounting.run(a)
+    if a.cmd == "money":
+        return money_desk.run(a)
     if a.cmd in ("ledger","calendar","artist-update"):
         return exports.run(a)
     if a.cmd == "brief":
@@ -266,6 +279,8 @@ def _main(argv=None) -> int:
         return 0
     if a.cmd == "skills":
         return _skills(a, set(sub.choices), Act.load(a.act) if a.act else None)
+    if a.cmd in ("control", "eval"):
+        return control.run(a)
     if a.cmd == "dashboard" and not a.act:
         from .dashboard import roster, write
         acts = Act.all()
@@ -302,8 +317,10 @@ def _main(argv=None) -> int:
         return 1 if need_act(a.cmd) else android.run(act,a)
     if a.cmd in management.COMMANDS:
         return 1 if need_act(a.cmd) else management.run(act, a)
-    if a.cmd in ("ugc", "bounty", "send"):
-        return 1 if need_act(a.cmd) else {"ugc": outreach, "bounty": bounty, "send": send}[a.cmd].run(act, a)
+    if a.cmd in ("ugc", "bounty", "send", "rights", "tour", "fans"):
+        from . import tour
+        return 1 if need_act(a.cmd) else {"ugc": outreach, "bounty": bounty, "send": send,
+                                          "rights": rights, "tour": tour, "fans": fans}[a.cmd].run(act, a)
     if act and a.cmd in ("run", "thread"):
         from .report import month_spend
         cap = float(act.budget.get("per_month", 0) or 0)
@@ -349,10 +366,7 @@ def _main(argv=None) -> int:
         text = st.batch()
         print(text)
         if a.cmd == "batch":
-            d = ws / "reports"
-            d.mkdir(exist_ok=True)
-            path = d / f"approvals-{_t.strftime('%Y-%m-%d')}.md"
-            path.write_text(text)
+            path = st.write_review_copy(text, f"approvals-{_t.strftime('%Y-%m-%d')}.md")
             if st.approvals() and act.decider_email:
                 st.outbox("email_draft", run_id="batch", persona="approvals", to=act.decider_email,
                           subject=f"{act.act}: {len(st.approvals())} waiting on you", body=text,
@@ -373,11 +387,17 @@ def _main(argv=None) -> int:
             print("Decision recorded locally. Nothing sent or scheduled.")
             return 0
         if hit["kind"] != "decision":
-            if hit["status"] == "approved" and hit["kind"] in ("email_draft", "bounty"):
+            if hit["status"] == "approved" and hit["kind"] in ("email_draft", "bounty", "invoice"):
                 print(f"approved. `mimh -a {act.slug} send {a.item}` sends it when that channel is on, or "
                       "writes it out for a person. No agent does.")
+            elif hit["status"] == "approved" and hit["kind"] == "fan_campaign":
+                print(f"approved. `mimh -a {act.slug} fans send {a.item}` delivers it once to each fan still opted in "
+                      "when sources.fans.send is on, or writes it out. No agent does.")
             elif hit["status"] == "approved":
                 print("approved. A person posts or sends it now; no agent does.")
+            return 0
+        if hit.get("relay_card"):
+            print(f"Recorded for Agent Relay card {hit['relay_card']}. Nothing runs from it; a person acts on it.")
             return 0
         if not a.resume:
             print("Saved locally. Use sync to continue paused cloud runs when ready.")
@@ -631,28 +651,6 @@ def _main(argv=None) -> int:
         if not data["pages"]:
             print(f"No fan pages yet. Put Chartex's Fan Pages CSV in {fan_pages.folder(act)}")
         return 0
-    elif a.cmd == "money":
-        if need_act("money"):
-            return 1
-        from .desks import money, money_add, money_stage
-        if a.action == "add":
-            if len(a.args) != 3:
-                raise ValueError("Use money add ENTRY COUNTERPARTY AMOUNT")
-            row = money_add(act, a.args[0], a.args[1], a.args[2], a.currency, a.stage, due=a.due,
-                            evidence=a.evidence, reference=a.reference, rate=a.rate, excluded=a.excluded, deal=a.deal)
-            print(f"{row['id']} added")
-        elif a.action == "stage":
-            if len(a.args) != 2:
-                raise ValueError("Use money stage ID STAGE")
-            money_stage(act, a.args[0], a.args[1], a.evidence)
-            print(f"{a.args[0]} now {a.args[1]}")
-        from .records import cash
-        for m in money(act):
-            print(f"{m['id']}  {m['stage']:<9} {cash(m['remaining'],m['currency'])} outstanding"
-                  f" of {cash(m['gross'],m['currency'])}  {m['counterparty'][:20]:<20} {m['entry']}"
-                  + (f" due {m['due']}" if m["due"] else ""))
-        return 0
-
     print(out if out else "[no verified result: check `mimh runs` and the log]")
     return 0 if out else 1
 

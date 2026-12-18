@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "components": {
+    "agent_relay": {"path": "~/path/to/a/new/relay-folder", "status": "not set up"},
+    "research_brain": {"path": "~/path/to/your/research-brain", "status": "not set up"}
+  },
+  "modules": [],
+  "people": {
+    "Dana": {"roles": ["manager", "research"]},
+    "Sam": {"roles": ["research"]},
+    "Lee": {"roles": ["coworker"]}
+  }
+}

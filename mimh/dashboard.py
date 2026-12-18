@@ -418,9 +418,30 @@ def build(act, now: float | None = None) -> str:
                             [[badge(x["status"]), E(x["label"]) + (f"<blockquote>{E(x['evidence'])}</blockquote>"
                                                                    if x["evidence"] else ""), E(x["due"])]
                              for x in a["steps"]], "", {2}) for a in advance_board(act, today)[:4]]
+    td = view.get("tour_desk") or {"map": {"shows": [], "routes": []}, "check": {"shows": [], "loose": []}}
+
+    def fig(v, src, day):
+        return E(f"{v:,.0f} · {src} · {day}")
+
+    demand_rows = [[E(x["date"]), E(x["city"]), compact(x["cap"]),
+                    fig(x["rsvps"]["value"], "Bandsintown", x["rsvps"]["as_of"]) if x["rsvps"] else "unknown",
+                    "<br>".join(fig(u["value"], u["source"], u["as_of"]) for u in x["signups"]) or "unknown",
+                    (fig(x["listeners"]["value"], f"#{x['listeners']['rank']}", x["listeners"]["as_of"])
+                     if x["listeners"] and x["listeners"]["value"] is not None else "unknown"),
+                    "<br>".join(E(sig["text"]) for sig in x["signals"]) or "–"] for x in td["map"]["shows"]]
+    demand_card = rows_table("Demand by show · signals to check, not predictions",
+                             ["Date", "City", "Cap", "RSVPs", "Sign-ups", "Listeners", "Signal"], demand_rows,
+                             "No upcoming shows. Fan sign-ups go in <code>tour/signups/</code>.", {2})
+    fix_rows = [[f"{E(sh['city'])} · {E(sh['date'])}", E(i["where"]), E(i["text"])]
+                for sh in td["check"]["shows"] for i in sh["items"] if i["level"] == "fix"]
+    fix_rows += [["–", E(i["where"]), E(i["text"])] for i in td["check"]["loose"]]
+    fix_card = rows_table("Bandsintown fixes · apply by hand", ["Show", "Where", "Fix"], fix_rows,
+                          f"Nothing to fix. Run <code>mimh -a {E(act.slug)} tour check</code> after a new export.")
+    route_card = rows_table("Demand with no show", ["City", "Why"],
+                            [[E(r["city"]), E(r["text"])] for r in td["map"]["routes"]], "No such cities yet.")
     tour = (f'<section class="tab" id="tour">{grid(tour_tiles, "g4")}'
             + (f'<h3 class="sec">Advance</h3>{grid(adv_cards)}' if adv_cards else "")
-            + f'{grid([travel_card, close_card])}{sales_card}</section>')
+            + f'{grid([travel_card, close_card])}{demand_card}{grid([fix_card, route_card])}{sales_card}</section>')
 
     # ---------------- music: sounds, Shazam watcher, songs, release war room
     cx = snaps.get("chartex") or {}

@@ -353,7 +353,12 @@
         ${section("Other records for "+r.act,c.context)}
         ${c.missing.length?"<h3>What’s missing</h3><ul>"+c.missing.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":""}</div>`);
     }
-    const a=act(r.slug), item=r.kind?a.records[r.kind][r.id]:null;
+    if(r.kind==="rights"){
+      const c=r.card, list=(title,rows)=>rows.length?`<h3>${esc(title)}</h3><ul>${rows.map(x=>"<li>"+esc(x)+"</li>").join("")}</ul>`:"";
+      return dialog(r.title,`<div class="ticket-detail break"><p class="mute">${esc(r.act)} · ${esc(r.owner)}</p>
+        <div class="title">${esc(r.detail)}</div>${list("Evidence",c.lines)}${list("What’s missing",c.missing)}</div>`);
+    }
+    const a=act(r.slug), item=r.kind?a.records[r.kind]?.[r.id]:null;
     if(r.kind==="deal")return dealInfo(r.slug,r.id,r);
     if(r.kind==="invoice")return invoiceInfo(r.slug,r.id);
     if(r.show)return tourInfo(r.slug,r.show);

@@ -24,7 +24,7 @@ python3 -m mimh -a harbor-lights handoff DRAFT_CODE
 unset MIMH_ACTS
 ```
 
-Only answer yes after reading the entire proposed copy, channel and destination. Use `no` to reject or write a change request. `handoff` creates a local file under the profile’s `handoffs/` folder for a person to inspect. The harness never pays, schedules or signs. Five things can send, and all are off until you turn them on: the [Mac florra chat](imessage.md), [Florra's own line](florra-line.md), the [Sendblue line](sendblue.md), the [Android line](android-line.md) and [`send`](outreach.md#sending-after-your-yes). Each sends only the exact thing you said yes to. Clear `MIMH_ACTS` with `unset MIMH_ACTS` at the end of the exercise even if you hold or reject.
+Only answer yes after reading the entire proposed copy, channel and destination. Use `no` to reject or write a change request. `handoff` creates a local file under the profile’s `handoffs/` folder for a person to inspect. The harness never pays, schedules or signs. Six things can send, and all are off until you turn them on: the [Mac florra chat](imessage.md), [Florra's own line](florra-line.md), the [Sendblue line](sendblue.md), the [Android line](android-line.md), [`send`](outreach.md#sending-after-your-yes) and [`fans send`](fans.md). Each sends only the exact thing you said yes to. Clear `MIMH_ACTS` with `unset MIMH_ACTS` at the end of the exercise even if you hold or reject.
 
 In the [local editor](../README.md#start-a-private-roster), the equivalent path is **Live shows → Review pace → Queue decision → Save locally**. Open **Review decision** to answer. Open **See decision → Review draft** to inspect any proposed copy. An answer to the first question can never approve the copy.
 

@@ -21,7 +21,10 @@ YES = {"y","yes","approve","approved","ok"}
 NO = {"n","no","reject","rejected","kill"}
 DRAFT_FIELDS = {"content":("title","channel","type","body","media_url"),
                 "email_draft":("to","subject","body"),
-                "bounty":("title","body","listing")}
+                "bounty":("title","body","listing"),
+                "invoice":("to","subject","body","number"),
+                "fan_campaign":("title","body","agent_text","email_body","data","audience","counts",
+                                "audience_sha256","campaign")}
 TERMS_LIMIT = 200
 
 
@@ -48,6 +51,10 @@ def _identity(row):
     ("Got it. I passed this to Dana.") stay two drafts; the same message read twice stays one."""
     if row["kind"]=="bounty":
         return fingerprint(["bounty",row.get("listing")])
+    if row["kind"]=="invoice":
+        return fingerprint(["invoice",row.get("number"),row.get("to"),row.get("body")])
+    if row["kind"]=="fan_campaign":
+        return fingerprint(["fan_campaign",row.get("campaign")])   # one draft per signal
     keys=("channel","type","body","media_url") if row["kind"]=="content" else ("to","subject","body")
     parts=[row["kind"],*[" ".join(str(row.get(k,"")).split()).casefold() for k in keys]]
     if row.get("ref"):
@@ -73,6 +80,12 @@ def _problems(act,row):
     if row["kind"]=="bounty":
         from .bounty import check_listing
         return check_listing(act,row)
+    if row["kind"]=="invoice":
+        from .money import check_invoice_draft
+        return check_invoice_draft(act,row)
+    if row["kind"]=="fan_campaign":
+        from .fans import check_campaign
+        return check_campaign(act,row)
     if row["kind"]=="email_draft":
         if not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}",row["to"],re.I):
             raise ValueError("Use one address from a verified page or thread")
@@ -162,6 +175,34 @@ class ApprovalQueue:
                     return r["id"]
             return self._insert(rows,kind,run_id,agent,**payload)["id"]
 
+    def _add_relay_decision(self,card_id,digest,agent,call,version=""):
+        """One decision per version of an Agent Relay card: (code, status, codes it replaced).
+
+        The run ID carries the card's digest, so two different cards that reuse an id never share a decision.
+        `version` orders the versions of one card (its `created` time, else the file's time). Only a newer
+        version replaces a pending decision on an older one, so the decider never answers a question that has
+        since changed, and a yes never lands on a different request. A version seen before keeps its row,
+        whatever happened to it: a withdrawn question never comes back, even if relay progress is lost."""
+        run_id=f"relay-{card_id}-{digest[:12]}"
+        with self._review_lock() as rows:
+            for r in rows:
+                if r["kind"]=="decision" and r.get("relay_card")==card_id and r.get("relay_digest")==digest:
+                    return r["id"],r["status"],[]
+            siblings=[r for r in rows if r["kind"]=="decision" and r.get("relay_card")==card_id]
+            newer=[r for r in siblings if str(r.get("relay_version",""))>str(version)]
+            row=self._insert(rows,"decision",run_id,agent,call=call,relay_card=card_id,relay_digest=digest,
+                             relay_version=str(version))
+            if newer:      # an older version arrived late: it never becomes a question
+                row.update(status="superseded",superseded_at=_now(),superseded_by=max(
+                    newer,key=lambda r:str(r.get("relay_version","")))["id"])
+                return row["id"],"superseded",[]
+            replaced=[]
+            for r in siblings:
+                if r["status"]=="pending":
+                    r.update(status="superseded",superseded_at=_now(),superseded_by=row["id"])
+                    replaced.append(r["id"])
+            return row["id"],"pending",replaced
+
     def _draft(self,rows,kind,run_id,agent,payload):
         proposed={"kind":kind,**payload}
         warnings=_problems(self.act,proposed)
@@ -213,6 +254,27 @@ class ApprovalQueue:
             payload["manager_terms"]=terms
         return self._submit("email_draft",run_id,"marketing",payload)
 
+    def draft_rights_email(self,*,to,subject,body,source,case,purpose,items=()):
+        """A rights note written by code at the manager's command: to their lawyer about one case, or to the
+        rights admin about a batch. A newer draft for the same case and purpose replaces a pending one."""
+        payload=dict(to=to.strip(),subject=subject,body=body,source=source,case=case,purpose=purpose,
+                     channel="rights")
+        if items:
+            payload["items"]=list(items)
+        try:
+            with self._review_lock() as rows:
+                row,added=self._draft(rows,"email_draft","rights","Rights desk",payload)
+                if added:
+                    for r in rows:
+                        if (r is not row and r.get("channel")=="rights" and r.get("case")==case and
+                                r.get("purpose")==purpose and r["status"]=="pending"):
+                            r.update(status="superseded",superseded_at=_now(),superseded_by=row["id"])
+        except (TypeError,ValueError,AttributeError) as exc:
+            return None,"refused: "+str(exc)
+        if not added:
+            return row,f"already recorded as {row['id']} ({row['status']}). No duplicate created."
+        return row,f"queued for {self.act.decider} as {row['id']} (needs approval). Nothing sent."
+
     def queue_bounty(self,*,run_id,song,title,body,listing,terms):
         """One listing for the manager's yes. One pending bounty per song."""
         with self._review_lock() as rows:
@@ -221,6 +283,11 @@ class ApprovalQueue:
             row,added=self._draft(rows,"bounty",run_id,self.act.name("marketing"),
                                   dict(song=song,title=title,body=body,listing=listing,terms=terms))
         return row,added
+
+    def queue_fan_campaign(self,*,run_id,payload):
+        """One fan campaign, written by code from one signal. The same signal again finds the same draft."""
+        with self._review_lock() as rows:
+            return self._draft(rows,"fan_campaign",run_id,None,payload)
 
     def file_review(self,card):
         """One active card per artist. Any materially changed inputs require new review."""
@@ -296,7 +363,7 @@ class ApprovalQueue:
     def handoff(self,item_id):
         """Write a local copy of approved content for a person. No transport exists here."""
         from .exports import write_private
-        if not re.fullmatch(r"[ceb][a-f0-9]{5,16}",item_id):
+        if not re.fullmatch(r"[cebif][a-f0-9]{5,16}",item_id):
             raise ValueError("Choose a draft code, not a decision")
         with self._review_lock() as rows:
             row=next((r for r in rows if r["id"]==item_id),None)
