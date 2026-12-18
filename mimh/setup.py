@@ -59,7 +59,10 @@ def _in_source_checkout() -> bool:
 
 CRED = "cred"
 PULLS = "Only if you pull from it: set these in your shell's environment"
-SHOPIFY_PULL = PULLS + " (a per-profile Shopify token can be MIMH_SHOPIFY_TOKEN_PROFILE)"
+SHOPIFY_CONNECT = ("Shopify: run python3 -m mimh -a PROFILE shopify connect. It asks for your store address and the "
+                   "Admin API access token from your Shopify app, checks them with Shopify and keeps the token in the "
+                   "Mac's Keychain. Or use Connect Shopify in the local editor")
+SHOPIFY_FIX = "Run" + SHOPIFY_CONNECT[len("Shopify: run"):]
 VENV = ("install", "python3 -m venv .venv")
 PIP_UP = ("install", ".venv/bin/python3 -m pip install --upgrade pip")
 RECHECK = ("check", "then run: .venv/bin/python3 -m mimh doctor. Doctor checks the Python that runs it, so use "
@@ -194,9 +197,11 @@ MODULES = {
         "checks": [(CRED, "Chartex", ("CHARTEX_APP_ID", "CHARTEX_APP_TOKEN"), None, True, PULLS),
                    (CRED, "Soundcharts", ("SOUNDCHARTS_APP_ID", "SOUNDCHARTS_API_KEY"), None, True, PULLS),
                    (CRED, "YouTube", ("YOUTUBE_API_KEY",), None, True, PULLS),
-                   (CRED, "Shopify", ("SHOPIFY_ADMIN_TOKEN", "MIMH_SHOPIFY_SHOP"), None, True, SHOPIFY_PULL)],
-        "manual": [("credential", "Set the variables for the services you use in your shell's environment, then "
-                                  "python3 -m mimh -a PROFILE pull")],
+                   ("shopify",)],
+        "manual": [("credential", "Chartex, Soundcharts and YouTube: set the variables for the services you use "
+                                  "in your shell's environment"),
+                   ("connect", SHOPIFY_CONNECT),
+                   ("check", "then python3 -m mimh -a PROFILE pull")],
         "consent": "Reads your own accounts' numbers over the network, only when you run pull.",
     },
     "relay": {
@@ -369,6 +374,39 @@ def _cred_check(mid, label, envs, keychain, optional, fix, probe: Probe, acts: P
                   "access: " + ("an account or key you hold" if not optional else "only if you use it"), mid)
 
 
+def _shopify_check(mid, probe: Probe, acts: Path):
+    """Which profiles have a Shopify store and a token for it. Token values are never read."""
+    from .sources.shopify import KEYCHAIN, env_name
+    shops = {}
+    try:
+        folders = sorted(p for p in Path(acts).iterdir() if p.is_dir() and not p.name.startswith(("_", ".")))
+    except OSError:
+        folders = []
+    for f in folders:
+        try:
+            data = json.loads((f / "act.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        shop = str(((data.get("sources") or {}).get("shopify") or {}).get("shop") or "").strip()
+        if shop:
+            shops[str(data.get("slug") or f.name)] = shop
+    if not shops:
+        return _check(f"{mid}.shopify", "module", "Shopify", WARN, "not connected",
+                      SHOPIFY_FIX, "access: only if you use it", mid)
+    shared = str(probe.env.get("SHOPIFY_ADMIN_TOKEN", "")).strip()
+    shared_shop = str(probe.env.get("MIMH_SHOPIFY_SHOP", "")).strip().casefold()
+    missing = [slug for slug, shop in shops.items()
+               if not str(probe.env.get(env_name(slug), "")).strip()
+               and not (probe.platform == "darwin" and probe.keychain(KEYCHAIN, slug))
+               and not (shared and shared_shop == shop.casefold())]
+    if not missing:
+        return _check(f"{mid}.shopify", "module", "Shopify", OK,
+                      f"{len(shops)} profile(s) connected (token values not read)", module=mid)
+    return _check(f"{mid}.shopify", "module", "Shopify", WARN,
+                  f"no token for {', '.join(missing[:5])}" + (" and more" if len(missing) > 5 else ""),
+                  SHOPIFY_FIX.replace("PROFILE", missing[0]), "access: only if you use it", mid)
+
+
 def module_checks(mid: str, probe: Probe, acts: Path, commands=None) -> list:
     m = MODULES[mid]
     out = []
@@ -408,6 +446,8 @@ def module_checks(mid: str, probe: Probe, acts: Path, commands=None) -> list:
                               "access: Full Disk Access, which you grant", mid))
         elif kind == CRED:
             out.append(_cred_check(mid, *spec[1:6], probe, acts))
+        elif kind == "shopify":
+            out.append(_shopify_check(mid, probe, acts))
         elif kind == "command":
             if commands is None:
                 continue
@@ -905,6 +945,25 @@ def read_answers(path: str) -> dict:
         raise ValueError(f"{path}: not valid JSON (line {exc.lineno}, column {exc.colno})") from None
 
 
+def offer_shopify(p: dict, ask=input) -> bool:
+    """After setup writes, with the data pulls on and a profile named: offer to connect its Shopify store.
+    Setup itself connects nothing; this asks first and runs only on a yes."""
+    slug = ((p.get("profile") or {}).get("slug") or "") if isinstance(p.get("profile"), dict) else ""
+    if not slug or "sources" not in ((p.get("config") or {}).get("modules") or []):
+        return False
+    try:
+        yes = ask(f"\nConnect a Shopify store for {slug} now? It asks for your store address and token. [y/N] ")
+    except (EOFError, KeyboardInterrupt):
+        return False
+    if str(yes).strip().lower()[:1] != "y":
+        print(f"Later: python3 -m mimh -a {slug} shopify connect")
+        return False
+    import argparse
+    from .act import Act
+    from .sources import shopify
+    return shopify.run(Act.load(slug), argparse.Namespace(action="connect", shop=None, no_check=False)) == 0
+
+
 def run(a, commands=None) -> int:
     if a.cmd == "doctor":
         res = doctor(every=a.all, commands=commands)
@@ -940,6 +999,8 @@ def run(a, commands=None) -> int:
                 if not a.json:
                     for line in done:
                         print(line)
+                    if not a.answers:
+                        offer_shopify(p)
                     print("Next: python3 -m mimh doctor")
         if a.json:
             out = dict(p)

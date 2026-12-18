@@ -1,6 +1,6 @@
 # Music Management Agent Harness
 
-The Florra manager desk · 0.3.3rc1 · MIT
+The Florra manager desk · 0.3.3rc2 · MIT
 
 This release candidate keeps the original Python package name `music-industry-management-harness` and the `mimh` command. The earlier 0.2.0 release is still available separately.
 
@@ -12,7 +12,7 @@ Florra gives artist and creator managers a private desk, a linked Obsidian vault
 
 ![Florra daily brief with a footwear deal conflict, open tasks and a cash outlook for three fictional profiles](docs/desk.png)
 
-## New in 0.3.3rc1
+## New in 0.3.3rc2
 
 - **Your fans, in house.** Keep your own opted-in fan list. A show in their city, a presale, a merch drop or a tour signal drafts one campaign. You approve it once. Each fan's own AI agent gets it, or email if they have none. [Fans](docs/fans.md).
 - **Will this room sell out?** The [tour desk](docs/tour.md) puts RSVPs and sign-ups next to capacity, and checks Bandsintown against your show records.
@@ -21,6 +21,7 @@ Florra gives artist and creator managers a private desk, a linked Obsidian vault
 - **New coworker?** From the project folder, `python3 -m mimh doctor` checks the computer. `python3 -m mimh setup --plan` shows every change, `python3 -m mimh setup` makes them, and `python3 -m mimh demo` builds a made-up roster to try. [Setup](docs/setup.md).
 - **Hand research over, and prove it arrived intact.** `python3 -m mimh research pack` writes a pack of Research Brain notes, with their sources, dates and access, and one card into a relay folder that you share yourself. Nothing is sent. The receiver checks every note's fingerprint. [Research handoff](docs/research-handoff.md).
 - **What's waiting?** `python3 -m mimh control` shows approvals with the command that answers each, tasks, relay handoffs and blockers across the roster. `python3 -m mimh eval` checks the house rules offline in about a second. [Control room](docs/control.md) · [How the suite fits](docs/suite.md).
+- **Merch sales from Shopify.** `python3 -m mimh -a PROFILE shopify connect`, or Connect Shopify on the Money page of the local editor, asks for your store and its Admin API token, checks them with Shopify and keeps the token in the Mac's Keychain. [Connect Shopify](docs/sources.md#connect-shopify).
 
 ## Earlier: 0.3.2rc1
 

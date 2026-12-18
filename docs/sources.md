@@ -118,7 +118,23 @@ Only the configured API readers below need remote access. Supply credentials thr
 | Soundcharts | `SOUNDCHARTS_APP_ID`, `SOUNDCHARTS_API_KEY` and `soundcharts.artist_uuid`, with optional `platforms` and `days` (1 to 90) | Followers per platform and Spotify monthly listeners, each with its date. A missing count stays unknown. Likes and views never stand in for followers. |
 | Shopify | `shopify.shop` as a bare `myshopify.com` shop domain, `days`, `api_version` and optional `preorder` with `match` and `pressing_min` | Current order value, current units and permitted ship-to cities. Compare with actual payouts separately. |
 
-For Shopify use a read-only credential scoped to the artist, for example `MIMH_SHOPIFY_TOKEN_HARBOR_LIGHTS` for `harbor-lights`. The alternate `SHOPIFY_ADMIN_TOKEN` is used only when `MIMH_SHOPIFY_SHOP` matches the configured domain. Verify the association before pulling. A protected city field can be unavailable. Reports exceeding the order window or line-item limits need review. See the [Shopify Order reference](https://shopify.dev/docs/api/admin-graphql/latest/objects/Order).
+### Connect Shopify
+
+Connect a profile's store by entering your Shopify info when the harness asks for it:
+
+```sh
+python3 -m mimh -a riverside shopify connect
+```
+
+It asks for the store address (the bare name, the `myshopify.com` address, or a link to the store's admin all work) and the Admin API access token. Typing the token stays hidden. In the local editor (`python3 -m mimh desk --edit`), open **Money** for the artist and choose **Connect Shopify** for the same two fields. Either way:
+
+- The token comes from a Shopify app you make for the store: Settings → Apps → Develop apps → Create an app → Configure Admin API scopes with `read_orders` and `read_products` only → Install → API credentials.
+- The harness checks the token with Shopify first, reading only the store's name. A token Shopify refuses, or one from a different store, saves nothing.
+- The store address goes in `sources.shopify.shop` in the profile. The token goes in the Mac's Keychain (service `mimh-shopify`, one item per profile). It is never written to a file, printed or shown in the desk again.
+- Off a Mac there is no Keychain: the store is saved and the harness names the variable to set, such as `MIMH_SHOPIFY_TOKEN_RIVERSIDE`. A variable set in the environment also overrides the Keychain.
+- `python3 -m mimh -a riverside shopify status` says whether a token is found and where, never what it is. `shopify disconnect` removes it from the Keychain. To revoke the token itself, uninstall the app in Shopify.
+
+The shared `SHOPIFY_ADMIN_TOKEN` is used only when `MIMH_SHOPIFY_SHOP` matches the profile's store, so one store's token never reaches another artist. A protected city field can be unavailable. Reports exceeding the order window or line-item limits need review. See the [Shopify Order reference](https://shopify.dev/docs/api/admin-graphql/latest/objects/Order).
 
 Soundcharts reads two plots, audience and Spotify listening, from `customer.api.soundcharts.com`. It sends the `x-app-id` and `x-api-key` headers. Soundcharts now marks those keys as legacy and also offers short-lived access tokens, which the harness does not use. Radio, playlists and charts are not read. Find the artist UUID with Soundcharts' lookup by Spotify artist ID. Compare one pull with the Soundcharts app before relying on it.
 

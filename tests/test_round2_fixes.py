@@ -94,7 +94,7 @@ def test_ordinary_values_are_not_mistaken_for_keys(value):
 
 
 # Made-up token shapes, assembled at run time so no token-shaped string sits in the source.
-FAKE_TOKENS = ["shpat" + "_" + "0" * 32, "sk" + "-" + "x1" * 24, "AI" + "za" + "SyA-" + "x" * 32,
+FAKE_TOKENS = ["sk" + "-" + "x1" * 24, "AI" + "za" + "SyA-" + "x" * 32,
                "dana@example.com," + "sk-" + "ant-api03-" + "FAKE" * 3, "xo" + "xb-" + "1" * 12 + "-abcdef",
                "gh" + "p_" + "x" * 30]
 

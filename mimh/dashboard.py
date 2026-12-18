@@ -496,6 +496,9 @@ def build(act, now: float | None = None) -> str:
     fans = (f'<section class="tab" id="fans">{grid(fp_tiles, "g4")}{grid(fans_charts)}'
             + table((fp.get("tables") or {}).get("pages") or {}, 25)
             + (grid(ftabs) or '<div class="empty">No Shopify, Soundcharts, Spotify for Artists or Apple Music for Artists data yet.</div>')
+            + ("" if (snaps.get("shopify") or {}).get("ok") else
+               '<div class="empty">Shopify isn\'t connected. To bring in merch sales, enter your store and its token: '
+               f'<code>python3 -m mimh -a {E(act.slug)} shopify connect</code>, or Connect Shopify in the local editor.</div>')
             + "</section>")
 
     # ---------------- outreach: what the agents drafted, and what came of it

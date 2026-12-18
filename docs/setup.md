@@ -86,7 +86,7 @@ With `--answers`, setup writes without asking. Look at the `--plan` output first
 | Mac chat and Florra's own line | Doctor checks the Messages database can be opened (it reads nothing) and that `osascript` is there | Full Disk Access, the Automation prompt on the first reply, Florra's Apple ID and Mac account |
 | Sendblue and the Android line | Doctor checks whether the login is in the environment or the Keychain, by name only | `python3 -m mimh sendblue login` or `python3 -m mimh android login`, the Sendblue plan, the phone app |
 | Email sending | Doctor checks `MIMH_SMTP_PASSWORD` or the Keychain item for each mail user in your profiles | Saving the password and setting `sources.email` in `act.json` |
-| Data pulls | Doctor lists which service variables are set | Setting the variables for the services you pay for |
+| Data pulls | Doctor lists which service variables are set, and which profiles have a Shopify store and token. `python3 -m mimh -a PROFILE shopify connect` (or Connect Shopify in the local editor) asks for your store and token, checks them with Shopify and keeps the token in the Keychain. Interactive setup offers it | Setting the Chartex, Soundcharts or YouTube variables for the services you pay for, and making the Shopify app that gives you the token |
 | Suite folders | Setup records each folder. Doctor checks it exists, that Relay has `inbox/` and `outbox/`, and counts the Brain's `.md` notes without reading them | Installing and running Agent Relay, the Research Brain, Groundwork and Florra Scroll themselves |
 | Audit trail | Doctor walks the hash chain and reports the first broken line | Restoring a damaged trail from your backup |
 | First profile | Setup makes it | Answering the profile's `INTAKE.md` |

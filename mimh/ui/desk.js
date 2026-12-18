@@ -5,6 +5,7 @@
   const data = JSON.parse($("#dataset").textContent);
   const editing = typeof window.saveManagementChange === "function";
   const canAdd = typeof window.createPrivateProfile === "function";
+  const canShopify = typeof window.connectShopify === "function";
   const shell = $("#shell"), drawer = $("#drawer");
   const pages = {brief:"Daily brief", follow:"Follow-through", pipeline:"Opportunities", intelligence:"Intelligence",
     lab:"Campaign lab", portal:"Artist portal", deals:"Deals", money:"Money", tour:"Live shows", goals:"Campaigns",
@@ -322,7 +323,10 @@
             (s.error?"\n"+s.error:"")+(s.notes.length?"\n"+s.notes.join("\n"):"")]))).join(""));
   }
   function artistInfo(a){
-    dialog(a.act,pairs([["Decider",a.owner],["Priorities",a.focus.join("\n")],["Time zone",a.timezone]])+
+    const shop=a.shopify||{};
+    dialog(a.act,pairs([["Decider",a.owner],["Priorities",a.focus.join("\n")],["Time zone",a.timezone],
+      ["Shopify",shop.connected?shop.shop+" · connected":shop.shop?shop.shop+" · needs its token":"Not connected"]])+
+      (canShopify&&!shop.connected?action("Connect Shopify",()=>shopifyForm(a),"btn","arrow",true):"")+
       pairs(a.kpis.map(x=>[x.label,fmt(x.value)+" "+(x.unit||"")+" · "+x.source+" · "+x.as_of]))+
       "<h3>Calendar</h3>"+pairs(a.schedule.filter(x=>x.date>=a.today).slice(0,20).map(x=>[day(x.date),x.title])));
   }
@@ -437,6 +441,36 @@
     return (d.territory||"Territory unknown")+" · "+dateRange(d.start,d.end)+"\nExclusivity "+d.exclusive+
         (d.exclusive==="yes"?" · "+dateRange(d.exclusive_start||d.start,d.exclusive_end||d.end):"");
   }
+  function shopifyCard(a){
+    const s=a.shopify||{};
+    if(s.connected)return `<section class="block"><div class="panel-title"><h2>Merch sales</h2>${canShopify?mini("Change store or token",()=>shopifyForm(a)):""}</div>
+      ${note("Shopify · "+s.shop+" · connected. Merch sales arrive with each pull.")}</section>`;
+    const how=canShopify?`<p>Enter your Shopify store and its Admin API access token to bring merch sales into the desk.</p>`:
+      `<p>Enter your Shopify info to connect. On your computer, run this and it will ask for your store and token:</p>
+       <pre>python3 -m mimh -a ${esc(a.slug)} shopify connect</pre><p>Or open the local editor and choose Connect Shopify.</p><pre>python3 -m mimh desk --edit</pre>`;
+    return `<section class="callout"><div><div class="lead">Merch sales · ${esc(a.act)}</div>
+      <h2>${s.shop?"Add the Shopify token":"Connect Shopify"}</h2>${how}</div>
+      ${canShopify?action("Connect Shopify",()=>shopifyForm(a),"black-btn","arrow",true):""}</section>`;
+  }
+  function shopifyForm(a){
+    const s=a.shopify||{};
+    dialog("Connect Shopify",`<p class="intro">Bring ${esc(a.act)}'s merch sales into the desk. You need the store address and an Admin API access token from a Shopify app with read_orders and read_products only.</p>
+      <div class="fields">
+      ${field("shop-store","Store address",`<input id="shop-store" name="shop" required maxlength="200" value="${esc(s.shop||"")}" placeholder="yourstore.myshopify.com" spellcheck="false">`,"The bare name or the full myshopify.com address both work.",true)}
+      ${field("shop-token","Admin API access token",`<input id="shop-token" name="token" type="password" required maxlength="200" spellcheck="false">`,"In Shopify: Settings → Apps → Develop apps → your app → API credentials.",true)}
+      </div>${note("The token is checked with Shopify, then kept in this Mac's Keychain. It is never saved in a file, and the desk never shows it again.")}`,
+      submitButton("Connect"),async el=>{
+        const d=Object.fromEntries(new FormData(el));$("#shop-token").value="";
+        if(!d.shop.trim()||!d.token.trim())return error("Enter the store address and the token.");
+        const submit=$('button[type="submit"]',el);submit.disabled=true;
+        try{
+          const res=await window.connectShopify({act:a.slug,shop:d.shop,token:d.token});
+          if(res.error){submit.disabled=false;return error(res.error)}
+          a.shopify=res.shopify;drawer.close();render();notify(res.message);
+        }catch(e){submit.disabled=false;error("Reopen the local editor and try again.")}
+      });
+    $(s.shop?"#shop-token":"#shop-store").focus();
+  }
   function finance(){
     const invoices=all("invoices"), expenses=records("expense"), totals=cashTotals();
     const balances=totals.map(([c,s])=>`<section class="block">${summary([
@@ -450,7 +484,7 @@
     const list=invoices.sort((a,b)=>(Number(b.remaining)>0)-(Number(a.remaining)>0)||(a.due||"9999").localeCompare(b.due||"9999")).map(x=>
       row(x.entry,x.act+" · "+x.counterparty,[[money(x.remaining,x.currency),"Open"],[money(x.paid,x.currency),"Received"],
         [human(x.stage),x.late?x.late+"d overdue":day(x.due),x.late?"high":""]],()=>invoiceInfo(x.slug,x.id))).join("");
-    return balances+`<p class="intro">The next 30 days include dated invoices and committed expenses. Past due, disputed and undated balances stay separate. Each currency stands alone.</p>`+
+    return (state.slug?shopifyCard(first()):"")+balances+`<p class="intro">The next 30 days include dated invoices and committed expenses. Past due, disputed and undated balances stay separate. Each currency stands alone.</p>`+
       listSection("Receivables",list||empty("No receivables","Record invoices, fronted costs or disputed amounts."),newBtn("invoice"))+
       listSection("Expenses",expenses.map(x=>row(x.name,x.act+" · "+x.partner,[[money(x.amount,x.currency)],[x.owner],[human(x.stage),day(x.paid||x.due)]],
            ()=>recordInfo("expense",x.slug,x.id))).join("")||empty("No expenses","Separate planned costs from committed and paid amounts."),newBtn("expense"))+

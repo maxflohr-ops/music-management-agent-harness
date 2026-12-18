@@ -18,6 +18,7 @@ from .exports import check_export, write_private
 from .forms import KINDS, SCHEMAS
 from .management import render
 from .records import IMMUTABLE, SCALES, change_file
+from .sources.shopify import connect as shopify_connect, status as shopify_status
 
 UI = Path(__file__).with_name("ui")
 
@@ -40,6 +41,7 @@ def payload(acts, *, out=None, stamp=None, demo=False, library=None):
         if s["records"]["bulletin"]:
             s["draft_preview"] = portal.preview_drafts(act,expected=s["revision"])
         s["royalties"] = royalties.recent(act)
+        s["shopify"] = shopify_status(act, look=not demo)
         data.append(s)
     return {"version":1, "built":int(stamp), "demo":demo, "acts":data, "buckets":BUCKETS,"vault":library,
             "schemas":{k:{key:asdict(f) for key,f in fields.items()} for k,fields in SCHEMAS.items()},
@@ -232,6 +234,35 @@ def open_editor(page, acts, out, *, by="local operator", demo=False, single=Fals
             return {"ok":True,"act":result,"vault":library}
         except (ValueError,TypeError,KeyError,OSError,sqlite3.Error) as exc:
             return {"error":str(exc),"saved":saved}
+    def connect_shopify(source, doc):
+        """The person's own store and token, typed into the editor. The token goes to the Keychain only:
+        it is never written to a file, logged or sent back to the page."""
+        if not _trusted_source(source,page) or demo or not isinstance(doc,dict):
+            return {"error":"Open the private local editor to connect Shopify."}
+        slug=doc.get("act")
+        if not isinstance(slug,str) or slug not in chosen:
+            return {"error":"Choose an artist open in this window."}
+        shop,token=doc.get("shop"),doc.get("token")
+        if not isinstance(shop,str) or not isinstance(token,str):
+            return {"error":"Enter the store address and the token."}
+        act=chosen[slug]
+        try:
+            res=shopify_connect(act,shop,token)
+        except (ValueError,OSError) as exc:
+            return {"error":str(exc)}
+        finally:
+            token=doc["token"]=""
+        dashboard(act)
+        refresh()
+        who=f" ({res['name']})" if res["name"] else ""
+        if res["stored"]:
+            message=f"Shopify connected · {res['shop']}{who}. The token is in this Mac's Keychain."
+        else:
+            message=(f"Store saved · {res['shop']}. This computer has no Keychain, so set {res['env']} "
+                     "in your environment to finish.")
+        return {"ok":True,"shopify":shopify_status(act),"message":message}
+    if not demo:
+        page.expose_binding("connectShopify",connect_shopify)
     if not single and not demo:
         page.expose_binding("createPrivateProfile",add_profile)
     page.expose_binding("captureVaultNote",capture_note)

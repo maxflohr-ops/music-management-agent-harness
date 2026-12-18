@@ -135,7 +135,7 @@ def test_installs_start_with_a_venv_and_end_with_doctor_from_it(tmp_path):
 def test_the_shopify_note_stays_on_shopify(tmp_path):
     res = O.doctor(probe(tmp_path), tmp_path / "acts")
     fixes = {c["label"]: c["fix"] for c in res["checks"] if c["module"] == "sources"}
-    assert "MIMH_SHOPIFY_TOKEN_PROFILE" in fixes["Shopify"]
+    assert "shopify connect" in fixes["Shopify"]
     for other in ("Chartex", "Soundcharts", "YouTube"):
         assert "Shopify" not in fixes[other], other
 

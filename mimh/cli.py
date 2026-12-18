@@ -181,6 +181,8 @@ def _main(argv=None) -> int:
     fans.register(sub)
     from . import tour
     tour.register(sub)
+    from .sources import shopify as shopify_connect
+    shopify_connect.register(sub)
     from . import relay as relay_desk, research
     research.register(sub)
     relay_desk.register(sub)
@@ -317,6 +319,8 @@ def _main(argv=None) -> int:
         return 1 if need_act(a.cmd) else android.run(act,a)
     if a.cmd in management.COMMANDS:
         return 1 if need_act(a.cmd) else management.run(act, a)
+    if a.cmd == "shopify":
+        return 1 if need_act(a.cmd) else shopify_connect.run(act, a)
     if a.cmd in ("ugc", "bounty", "send", "rights", "tour", "fans"):
         from . import tour
         return 1 if need_act(a.cmd) else {"ugc": outreach, "bounty": bounty, "send": send,

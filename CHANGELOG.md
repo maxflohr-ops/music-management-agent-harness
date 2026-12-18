@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.3rc2 · review candidate
+
+- **Connect Shopify by entering your info.** `python3 -m mimh -a PROFILE shopify connect` asks for the store address and the Admin API access token (typing hidden). The local editor's Money page has a Connect Shopify form with the same two fields. The token is checked with Shopify, then kept in the Mac's Keychain, one item per profile. It is never written to a file or shown again. Off a Mac, the harness names the variable to set. `shopify status` and `shopify disconnect` say where the token is and remove it. Doctor, interactive setup, pulls, the desk and the artist file all point to this step instead of asking for environment variables.
+- The made-up Shopify token is gone from the tests.
+- No journal migration.
+
 ## 0.3.3rc1 · review candidate
 
 - **Fans desk.** Your own opted-in fan list, imported from your capture pages. A texting export counts only for fans who also gave an email. Consent is per kind, email needs a confirmed double opt-in, an opt-out is permanent and under-18s are refused. A new show, presale, merch drop or tour demand signal drafts one campaign. You approve its exact copy and recipient list once. Each fan's own AI agent gets it over A2A, with email as the fallback. Off unless `sources.fans.send` is true. Agents see counts only. [Fans](docs/fans.md).
